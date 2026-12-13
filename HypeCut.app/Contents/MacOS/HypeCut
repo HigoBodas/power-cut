@@ -1,0 +1,13 @@
+#!/bin/bash
+# Lançador portátil: acha a raiz do repositório a partir do próprio caminho
+# (HypeCut.app/Contents/MacOS/HypeCut -> três pastas acima).
+# Para gerar um lançador com o Python exato desta máquina, rode
+# ./scripts/build_macos_app.sh.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+cd "$REPO_ROOT" || exit 1
+export RESOLVE_SCRIPT_API="/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting"
+export RESOLVE_SCRIPT_LIB="/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so"
+export PYTHONPATH="$PYTHONPATH:$RESOLVE_SCRIPT_API/Modules/"
+PYTHON_BIN="${HYPECUT_PYTHON:-/Library/Frameworks/Python.framework/Versions/3.12/bin/python3}"
+[ -x "$PYTHON_BIN" ] || PYTHON_BIN="$(command -v python3)"
+exec arch -"$(uname -m)" "$PYTHON_BIN" -m hypecut.gui.app >"$REPO_ROOT/HypeCut.app.log" 2>&1

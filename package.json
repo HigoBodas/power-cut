@@ -1,0 +1,25 @@
+{
+  "name": "powercut",
+  "productName": "PowerCut",
+  "version": "0.1.0",
+  "description": "Corte viral por análise de vídeo — interface Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "author": "Higo Bodas",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.higobodas.powercut",
+    "productName": "PowerCut",
+    "mac": {
+      "category": "public.app-category.video",
+      "target": "dmg"
+    }
+  }
+}

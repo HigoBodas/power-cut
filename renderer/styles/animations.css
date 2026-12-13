@@ -1,0 +1,23 @@
+@keyframes sparkle-pulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.15); filter: brightness(1.4); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.sparkle {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  background: var(--brand-blue);
+  clip-path: polygon(50% 0%, 61% 35%, 100% 40%, 68% 57%, 79% 90%, 50% 70%, 21% 90%, 32% 57%, 0% 40%, 39% 35%);
+  animation: sparkle-pulse 3s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.screen.active {
+  animation: fade-in 0.25s ease-out;
+}

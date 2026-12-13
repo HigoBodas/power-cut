@@ -1,0 +1,30 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Mídia pesada (vídeos de teste e de referência)
+*.mp4
+*.mov
+*.mxf
+*.wav
+*.m4a
+
+# Sistema e logs
+.DS_Store
+*.log

@@ -1,0 +1,443 @@
+<title>HypeCut Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#141414;
+    --surface:#1b1b1b;
+    --surface-raised:#232323;
+    --track-alt:#1f1f1f;
+    --border:#333333;
+    --accent:#0643b1;
+    --accent-light:#5ec6ff;
+    --text:#f5f5f5;
+    --text-muted:#a3a9b0;
+    --text-faint:#6d7379;
+    --status-done:#2e7d32;
+    --status-progress:#d99a3d;
+    --status-todo:#5c7a94;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    padding:48px 40px 64px;
+    display:flex;
+    flex-direction:column;
+    gap:32px;
+  }
+
+  h1,h2,h3{text-wrap:balance; margin:0; font-family:'Barlow Condensed', 'Arial Narrow', sans-serif;}
+
+  .mono{font-family:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;}
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    max-width:720px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent-light);
+  }
+  h1{
+    font-size:clamp(34px,5vw,46px);
+    font-weight:700;
+    letter-spacing:.01em;
+    line-height:1.02;
+    color:var(--text);
+  }
+  .subtitle{
+    margin:0;
+    font-size:15.5px;
+    line-height:1.55;
+    color:var(--text-muted);
+    max-width:62ch;
+  }
+  .readout{
+    margin-top:4px;
+    font-size:12.5px;
+    color:var(--text-faint);
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout b{color:var(--accent-light); font-weight:500;}
+  .readout .sep{color:var(--border);}
+
+  /* ---------- legend ---------- */
+  .legend{
+    display:flex;
+    gap:22px;
+    flex-wrap:wrap;
+    align-items:center;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    padding:12px 2px;
+  }
+  .legend-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin-right:4px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:var(--text-muted);
+  }
+  .dot{
+    width:9px; height:9px; border-radius:50%; flex:none;
+    box-shadow:0 0 0 3px rgba(255,255,255,0.04);
+  }
+  .dot.done{background:var(--status-done);}
+  .dot.progress{background:var(--status-progress);}
+  .dot.todo{background:var(--status-todo);}
+
+  /* ---------- timeline ---------- */
+  .timeline-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .timeline-scroll{
+    overflow-x:auto;
+    border:1px solid var(--border);
+    border-radius:6px;
+    background:var(--surface);
+  }
+  .timeline-grid{
+    display:grid;
+    grid-template-columns:132px repeat(5, minmax(196px,1fr));
+    min-width:1180px;
+  }
+
+  /* ruler row */
+  .corner{
+    position:sticky; left:0; z-index:3;
+    background:var(--surface-raised);
+    border-bottom:1px solid var(--border);
+    border-right:1px solid var(--border);
+  }
+  .phase-head{
+    background:var(--surface-raised);
+    border-bottom:1px solid var(--border);
+    border-left:1px solid var(--border);
+    padding:12px 14px 11px;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .phase-head .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--accent-light);
+    letter-spacing:.08em;
+  }
+  .phase-head .name{
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:700;
+    font-size:17px;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    color:var(--text);
+  }
+  .phase-head .desc{
+    font-size:11px;
+    color:var(--text-faint);
+    line-height:1.3;
+  }
+
+  /* track head column */
+  .track-head{
+    position:sticky; left:0; z-index:2;
+    border-right:1px solid var(--border);
+    border-top:1px solid var(--border);
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:3px;
+  }
+  .track-head .track-id{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    font-size:15px;
+    color:var(--accent-light);
+  }
+  .track-head .track-name{
+    font-size:11.5px;
+    color:var(--text-muted);
+    line-height:1.25;
+  }
+
+  /* content cells */
+  .cell{
+    border-top:1px solid var(--border);
+    border-left:1px solid var(--border);
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    min-height:64px;
+  }
+
+  .clip{
+    background:var(--surface-raised);
+    border-left:3px solid var(--status-todo);
+    border-radius:3px;
+    padding:8px 10px 9px;
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+  }
+  .clip.done{border-left-color:var(--status-done);}
+  .clip.progress{border-left-color:var(--status-progress);}
+  .clip .clip-top{
+    display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  }
+  .clip .clip-id{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--text-faint);
+  }
+  .clip .clip-status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .clip.done .clip-status{color:var(--status-done);}
+  .clip.progress .clip-status{color:var(--status-progress);}
+  .clip.todo .clip-status{color:var(--status-todo);}
+  .clip .clip-title{
+    font-size:13px;
+    font-weight:500;
+    line-height:1.25;
+    color:var(--text);
+  }
+  .clip .clip-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--text-muted);
+    line-height:1.3;
+  }
+
+  /* alternate track banding */
+  .row-alt .cell, .row-alt .track-head{background:var(--track-alt);}
+
+  footer{
+    font-size:12.5px;
+    color:var(--text-faint);
+    border-top:1px solid var(--border);
+    padding-top:16px;
+    max-width:72ch;
+    line-height:1.6;
+  }
+  footer .mono{color:var(--text-muted);}
+</style>
+
+<header class="masthead">
+  <div class="eyebrow">Mapa de execução · docs/roadmap</div>
+  <h1>Pipeline HypeCut</h1>
+  <p class="subtitle">Cadeia de execução do projeto, do vídeo de referência analisado até a timeline pronta pra abrir no DaVinci Resolve — organizada como faixas de uma timeline de edição, do jeito que o próprio HypeCut vai lidar com elas.</p>
+  <div class="readout">
+    <span><b class="mono">117.45</b> BPM medido</span>
+    <span class="sep">·</span>
+    <span class="mono">ref: teste-max-agentes-intro-20s.json</span>
+    <span class="sep">·</span>
+    <span>13 itens no backlog</span>
+  </div>
+</header>
+
+<section class="legend">
+  <span class="legend-title">Status</span>
+  <span class="legend-item"><i class="dot done"></i>Concluído</span>
+  <span class="legend-item"><i class="dot progress"></i>Em andamento</span>
+  <span class="legend-item"><i class="dot todo"></i>Não iniciado</span>
+</section>
+
+<div class="timeline-wrap">
+  <div class="timeline-scroll">
+    <div class="timeline-grid">
+
+      <div class="corner"></div>
+      <div class="phase-head">
+        <span class="num">01</span>
+        <span class="name">Análise</span>
+        <span class="desc">vídeo de referência + footage bruto do usuário</span>
+      </div>
+      <div class="phase-head">
+        <span class="num">02</span>
+        <span class="name">Classificação</span>
+        <span class="desc">cortes, beats e técnicas viram dado estruturado</span>
+      </div>
+      <div class="phase-head">
+        <span class="num">03</span>
+        <span class="name">Montagem</span>
+        <span class="desc">receitas viram camadas de vídeo, Fusion e áudio</span>
+      </div>
+      <div class="phase-head">
+        <span class="num">04</span>
+        <span class="name">Geração</span>
+        <span class="desc">template + receitas viram arquivo de timeline</span>
+      </div>
+      <div class="phase-head">
+        <span class="num">05</span>
+        <span class="name">Entrega</span>
+        <span class="desc">app, DaVinci real e distribuição</span>
+      </div>
+
+      <!-- V2 — Motor de corte -->
+      <div class="track-head">
+        <span class="track-id">V2</span>
+        <span class="track-name">Motor de corte</span>
+      </div>
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#1</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Trilha de música opcional</div>
+          <div class="clip-note">librosa · toggle off por padrão</div>
+        </div>
+        <div class="clip progress">
+          <div class="clip-top"><span class="clip-id">#2</span><span class="clip-status">Em andamento</span></div>
+          <div class="clip-title">Tensão → liberação</div>
+          <div class="clip-note">N cenas + ducking de áudio</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#4</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Viabilidade Fusion via script</div>
+          <div class="clip-note">resolve_connector.py</div>
+        </div>
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#8</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Timeline de 2 camadas</div>
+          <div class="clip-note">V1 guia · V2 conteúdo novo</div>
+        </div>
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#13</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Presets Fusion Effect</div>
+          <div class="clip-note">zoom / blur · 0.2–2s</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+
+      <!-- V1 — Base de dados / templates -->
+      <div class="track-head">
+        <span class="track-id">V1</span>
+        <span class="track-name">Base de dados / templates</span>
+      </div>
+      <div class="cell">
+        <div class="clip progress">
+          <div class="clip-top"><span class="clip-id">#6</span><span class="clip-status">Em andamento</span></div>
+          <div class="clip-title">Banco de templates</div>
+          <div class="clip-note">1/N · edit-templates/*.json</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#3</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Vocabulário de técnicas</div>
+          <div class="clip-note">taxonomy fixa</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#7</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Biblioteca de SFX / trilhas</div>
+          <div class="clip-note">curadoria de áudio</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#5</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Gerador de timeline real</div>
+          <div class="clip-note">JSON → arquivo p/ DaVinci</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+
+      <!-- A1 — Interface -->
+      <div class="track-head">
+        <span class="track-id">A1</span>
+        <span class="track-name">Interface (GUI)</span>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#9</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Verificação visual da GUI</div>
+          <div class="clip-note">i18n · glow · bordas</div>
+        </div>
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#10</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Tela de ajuda no app</div>
+          <div class="clip-note">mockup → real</div>
+        </div>
+      </div>
+
+      <!-- A2 — Qualidade -->
+      <div class="track-head">
+        <span class="track-id">A2</span>
+        <span class="track-name">Qualidade / testes</span>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#11</span><span class="clip-status">Não iniciado</span></div>
+          <div class="clip-title">Teste manual no Resolve</div>
+          <div class="clip-note">fluxo completo, sem mocks</div>
+        </div>
+      </div>
+
+      <!-- A3 — Distribuição -->
+      <div class="track-head">
+        <span class="track-id">A3</span>
+        <span class="track-name">Distribuição</span>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="clip todo">
+          <div class="clip-top"><span class="clip-id">#12</span><span class="clip-status">Adiado</span></div>
+          <div class="clip-title">Empacotamento macOS</div>
+          <div class="clip-note">py2app / PyInstaller</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  Cada item tem mais detalhe (categoria, prioridade, dependências) em
+  <span class="mono">docs/roadmap/backlog-hypecut.csv</span>. Este mapa mostra só a ordem de
+  execução — as colunas são a cadeia início → fim, as linhas são as frentes de trabalho
+  rodando em paralelo, do mesmo jeito que uma timeline de edição real.
+</footer>

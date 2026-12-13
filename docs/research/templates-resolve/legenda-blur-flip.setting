@@ -1,0 +1,93 @@
+{
+	Tools = ordered() {
+		BlurFlipCaption = MacroOperator {
+			Inputs = ordered() {
+				Input1 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "StyledText",
+					Name = "Text",
+				},
+				Input2 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Font",
+					Name = "Font",
+					ControlGroup = 2,
+				},
+				Input3 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Style",
+					Name = "Style",
+					ControlGroup = 2,
+				},
+				Input4 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Size",
+					Name = "Size",
+				},
+				Input5 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "GlobalIn",
+					Name = "Transition Time",
+				}
+			},
+			Outputs = ordered() {
+				MainOutput1 = InstanceOutput {
+					SourceOp = "BlurFlipTransform",
+					Source = "Output",
+				}
+			},
+			ViewInfo = GroupInfo { Pos = { 0, 0 } },
+			Tools = ordered() {
+				Text1 = TextPlus {
+					Inputs = {
+						Width = Input { Value = 1920, },
+						Height = Input { Value = 1080, },
+						["Select.Position"] = Input { Value = 1, },
+						Center = Input { Value = { 0.5, 0.15 }, },
+						StyledText = Input { Value = "Blur Flip Caption", },
+						Font = Input { Value = "Inter", },
+						Style = Input { Value = "Bold", },
+						Size = Input { Value = 0.05, },
+						VerticalJustificationNew = Input { Value = 3, },
+						HorizontalJustificationNew = Input { Value = 3, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 0 } },
+				},
+				BlurFlipTransform = Blur {
+					Inputs = {
+						Input = Input {
+							SourceOp = "Text1",
+							Source = "Output",
+						},
+						XBlurSize = Input {
+							SourceOp = "BlurAnim",
+							Source = "Value",
+						},
+						Blend = Input {
+							SourceOp = "OpacityAnim",
+							Source = "Value",
+						}
+					},
+					ViewInfo = OperatorInfo { Pos = { 200, 0 } },
+				},
+				BlurAnim = BezierSpline {
+					SplineColor = { Red = 225, Green = 255, Blue = 0 },
+					CtrlWZoom = false,
+					KeyFrames = {
+						[0] = { 15.0, RH = { 5, 15.0 }, Flags = { Linear = true } },
+						[15] = { 0.0, LH = { 10, 0.0 }, Flags = { Linear = true } }
+					}
+				},
+				OpacityAnim = BezierSpline {
+					SplineColor = { Red = 0, Green = 255, Blue = 255 },
+					CtrlWZoom = false,
+					KeyFrames = {
+						[0] = { 0.0, RH = { 5, 0.0 }, Flags = { Linear = true } },
+						[15] = { 1.0, LH = { 10, 1.0 }, Flags = { Linear = true } }
+					}
+				}
+			}
+		}
+	},
+	ActiveTool = "BlurFlipCaption"
+}

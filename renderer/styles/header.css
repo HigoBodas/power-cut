@@ -1,0 +1,98 @@
+.app-header {
+  background: var(--bg-panel);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  margin: 20px 20px 0;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.header-center {
+  text-align: center;
+}
+
+.header-icon {
+  width: 52px;
+  height: 52px;
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.header-title {
+  font-family: var(--font-wordmark);
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.5px;
+  
+  /* Gradient wordmark (Project Palette) */
+  background-image: linear-gradient(
+    110deg,
+    var(--brand-orange) 0%,
+    var(--brand-gold) 20%,
+    var(--brand-blue-light) 45%,
+    var(--brand-blue) 75%,
+    var(--brand-orange) 100%
+  );
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  background-size: 300% 100%;
+  animation: gradient-drift 8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+@keyframes gradient-drift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+.header-subtitle {
+  font-size: var(--font-size-md);
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.pin-button {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  transition: var(--transition-fast);
+}
+
+.pin-button:hover {
+  background: var(--border-subtle);
+}
+
+.pin-button.active {
+  background: var(--accent-primary);
+  color: white;
+}
+
+.language-selector {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.language-selector select {
+  background: var(--bg-elevated);
+  color: white;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  font-size: var(--font-size-base);
+  cursor: pointer;
+}

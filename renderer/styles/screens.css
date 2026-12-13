@@ -1,0 +1,128 @@
+.main-area {
+  padding: 14px 20px 0;
+  flex: 1;
+}
+
+.screen {
+  display: none;
+}
+
+.screen.active {
+  display: block;
+}
+
+.screen-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  padding-top: 12px;
+}
+
+.screen-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--text-secondary);
+  margin: 2px 0 12px;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.back-button {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--font-size-base);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition-fast);
+}
+
+.back-button:hover {
+  background: var(--brand-graphite);
+}
+
+.step-indicators {
+  display: flex;
+  gap: 16px;
+}
+
+.step {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.step.active {
+  color: var(--brand-blue-light);
+}
+
+.status-box {
+  margin: 10px 20px 0;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--brand-attention);
+  text-align: center;
+}
+
+.status-box.waiting {
+  border-color: var(--brand-attention);
+}
+
+.status-box.connected {
+  border-color: var(--brand-green);
+}
+
+.status-text {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: #c9ccd1;
+}
+
+.card-container {
+  background: var(--brand-graphite);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--brand-separator);
+  padding: 16px;
+  overflow-y: auto;
+  max-height: calc(100vh - 280px);
+}
+
+.recap-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.section-label {
+  display: block;
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  color: var(--brand-blue-light);
+  margin-top: 16px;
+  margin-bottom: 4px;
+}
+
+.app-footer {
+  text-align: center;
+  padding: 8px 0 10px;
+}
+
+.footer-version {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--text-dim);
+}
+
+.footer-author {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--brand-blue);
+  font-style: italic;
+  margin-top: 2px;
+}

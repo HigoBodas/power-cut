@@ -1,0 +1,102 @@
+{
+  "source_video": "teste max - agentes (h264).mp4",
+  "window_seconds": 20.0,
+  "music_tempo_bpm": 117.45,
+  "beat_interval_seconds": 0.511,
+  "cuts": [
+    {
+      "cut_time": 2.211,
+      "duration_since_previous_cut": 2.211,
+      "nearest_beat_time": 2.136,
+      "offset_from_beat": 0.074,
+      "on_beat": true
+    },
+    {
+      "cut_time": 2.294,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 2.136,
+      "offset_from_beat": 0.158,
+      "on_beat": false
+    },
+    {
+      "cut_time": 6.006,
+      "duration_since_previous_cut": 3.712,
+      "nearest_beat_time": 6.223,
+      "offset_from_beat": -0.217,
+      "on_beat": false
+    },
+    {
+      "cut_time": 6.048,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 6.223,
+      "offset_from_beat": -0.175,
+      "on_beat": false
+    },
+    {
+      "cut_time": 11.22,
+      "duration_since_previous_cut": 5.172,
+      "nearest_beat_time": 11.192,
+      "offset_from_beat": 0.028,
+      "on_beat": true
+    },
+    {
+      "cut_time": 11.887,
+      "duration_since_previous_cut": 0.667,
+      "nearest_beat_time": 11.68,
+      "offset_from_beat": 0.207,
+      "on_beat": false
+    },
+    {
+      "cut_time": 14.348,
+      "duration_since_previous_cut": 2.461,
+      "nearest_beat_time": 14.234,
+      "offset_from_beat": 0.114,
+      "on_beat": false
+    },
+    {
+      "cut_time": 16.016,
+      "duration_since_previous_cut": 1.668,
+      "nearest_beat_time": 15.836,
+      "offset_from_beat": 0.18,
+      "on_beat": false
+    },
+    {
+      "cut_time": 16.892,
+      "duration_since_previous_cut": 0.876,
+      "nearest_beat_time": 16.904,
+      "offset_from_beat": -0.012,
+      "on_beat": true
+    },
+    {
+      "cut_time": 18.227,
+      "duration_since_previous_cut": 1.335,
+      "nearest_beat_time": 18.019,
+      "offset_from_beat": 0.208,
+      "on_beat": false
+    },
+    {
+      "cut_time": 18.936,
+      "duration_since_previous_cut": 0.709,
+      "nearest_beat_time": 18.947,
+      "offset_from_beat": -0.012,
+      "on_beat": true
+    },
+    {
+      "cut_time": 19.394,
+      "duration_since_previous_cut": 0.459,
+      "nearest_beat_time": 19.458,
+      "offset_from_beat": -0.064,
+      "on_beat": true
+    },
+    {
+      "cut_time": 19.811,
+      "duration_since_previous_cut": 0.417,
+      "nearest_beat_time": 19.946,
+      "offset_from_beat": -0.134,
+      "on_beat": false
+    }
+  ],
+  "cut_count": 13,
+  "avg_cut_duration": 1.524,
+  "on_beat_ratio": 0.385
+}

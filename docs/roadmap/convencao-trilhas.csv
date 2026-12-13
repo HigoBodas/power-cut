@@ -1,0 +1,9 @@
+Faixa,Tipo,Posicao,Papel,Exemplo (registrado pelo usuario)
+V2,Video,Acima de V1,Camada de video superior (corte rapido / conteudo novo),Clipes do editor por cima da referencia-guia
+V1,Video,Base (abaixo de V2; acima das faixas de audio),Camada de video base / referencia-guia,Video de referencia usado como guia de corte
+A1,Audio,Primeira faixa de audio (logo abaixo do video),Trilha de abertura / introducao do video,"Musica calma tocando nos primeiros segundos"
+A2,Audio,Abaixo de A1,Efeito de transicao sobreposto ao final da faixa anterior,"Riser comecando devagar por cima do final de A1; ainda toca junto quando A1 termina"
+A3,Audio,Abaixo de A2,Nova secao musical que entra apos a transicao,"A partir do segundo 5-7 da timeline; pode ser um trecho mais agitado da mesma musica ou de outra; pode decair depois"
+A4 (extensivel),Audio,Abaixo de A3 - quantas forem necessarias,Camada de processamento/efeito aplicada sobre uma trilha existente,"Reverb ou outro efeito sonoro aplicado sobre A3 pra mudar a textura da trilha"
+
+Regra geral,,,,"Faixas de video sempre ficam nas posicoes superiores (V-mais-alto no topo). Faixas de audio sempre ficam abaixo do video, numeradas em ordem A1 A2 A3... representando a SEQUENCIA/CAMADAS da composicao sonora ao longo do tempo (abertura -> transicao -> nova secao -> efeito sobre a secao), nao um tipo fixo de conteudo. O numero de faixas de audio e livre, cresce conforme a complexidade da trilha analisada."

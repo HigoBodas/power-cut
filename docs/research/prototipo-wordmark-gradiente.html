@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PowerCut - Wordmark Animado</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@800&family=Inter:wght@900&display=swap" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0f1011;
+      color: white;
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 60px;
+      padding-top: 60px;
+      padding-bottom: 80px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .description {
+      text-align: center;
+      max-width: 700px;
+      color: #999;
+      line-height: 1.6;
+    }
+
+    .description h2 {
+      color: white;
+      margin-bottom: 8px;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 80px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .variant-card {
+      background: #151618;
+      border: 1px solid #232528;
+      border-radius: 20px;
+      padding: 60px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+    }
+
+    .variant-title {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #666;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .palette-chips {
+      display: flex;
+      gap: 8px;
+      margin-top: 30px;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      color: white;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* 
+      ===============================================
+      TÉCNICA DE GRADIENTE ANIMADO NO TEXTO
+      ===============================================
+    */
+    .wordmark {
+      font-family: 'Outfit', 'Inter', sans-serif;
+      font-size: 96px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -2px;
+      
+      /* Clip text */
+      color: transparent;
+      background-clip: text;
+      -webkit-background-clip: text;
+
+      /* Animação setup */
+      background-size: 300% 100%;
+      animation: gradient-drift 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes gradient-drift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    /* Variante 1 — "Tributo DaVinci" (RGB Profissional) */
+    /* Usando coral red, neon mint e azure blue com transições suaves (roxos e amarelos no meio) para evitar banding */
+    .variant-davinci .wordmark {
+      background-image: linear-gradient(
+        110deg,
+        #FA2B56 0%,    /* Vermelho vibrante (R) */
+        #FF8C38 15%,   /* Transição laranja/amarelo */
+        #12D975 40%,   /* Verde esmeralda brilhante (G) */
+        #00D2FF 65%,   /* Ciano claro p/ ponte */
+        #1B5BFF 85%,   /* Azul profundo (B) */
+        #872BFA 100%   /* Toque roxo no fim pra fechar */
+      );
+    }
+
+    /* Variante 2 — "Paleta do Projeto" (Orange + Brand Blues) */
+    /* O fluxo vai do Laranja profundo -> Azul claro -> Azul profundo -> Laranja de novo pra criar o loop suave */
+    .variant-project .wordmark {
+      background-image: linear-gradient(
+        110deg,
+        #FF512F 0%,    /* Laranja quente/neon */
+        #F09819 20%,   /* Dourado de transição */
+        #5EC6FF 45%,   /* Brand Light Blue (ponto de luz/destaque) */
+        #0643B1 75%,   /* Brand Dark Blue (profundidade) */
+        #FF512F 100%   /* Volta ao Laranja quente */
+      );
+    }
+
+    /* Dark Mode glow opcional por trás (super sutil) */
+    .glow-behind {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60%;
+      height: 40%;
+      background: inherit;
+      filter: blur(80px);
+      opacity: 0.15;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wordmark {
+      position: relative;
+      z-index: 1;
+      /* Sombreamento muito leve dentro do texto transparente pra dar dimensão física */
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="description">
+    <h2>Exploração de Identidade Visual (Wordmarks)</h2>
+    <p>O logotipo "PowerCut" utilizando a técnica de preenchimento CSS (<code>-webkit-background-clip: text</code>) com um degradê de múltiplos *color stops* para garantir precisão e profundidade (sem banding). A animação ocorre ao mover a posição do background (300% de largura) em <i>ease-in-out</i> de 8 segundos, resultando num pulsar orgânico super fluido.</p>
+  </div>
+
+  <div class="container">
+    
+    <!-- VARIANTE 1 -->
+    <div class="variant-card variant-davinci">
+      <div class="glow-behind" style="background-image: linear-gradient(110deg, #FA2B56, #12D975, #1B5BFF);"></div>
+      <div class="variant-title">Variante 1 — Tributo DaVinci (RGB Additive)</div>
+      
+      <h1 class="wordmark">PowerCut</h1>
+
+      <div class="palette-chips">
+        <div class="chip" style="background: #FA2B56;">Red #FA2B56</div>
+        <div class="chip" style="background: #FF8C38;">Gold #FF8C38</div>
+        <div class="chip" style="background: #12D975;">Green #12D975</div>
+        <div class="chip" style="background: #00D2FF;">Cyan #00D2FF</div>
+        <div class="chip" style="background: #1B5BFF;">Blue #1B5BFF</div>
+        <div class="chip" style="background: #872BFA;">Purple #872BFA</div>
+      </div>
+    </div>
+
+    <!-- VARIANTE 2 -->
+    <div class="variant-card variant-project">
+      <div class="glow-behind" style="background-image: linear-gradient(110deg, #FF512F, #5EC6FF, #0643B1);"></div>
+      <div class="variant-title">Variante 2 — Paleta do Projeto (Brand + Laranja)</div>
+      
+      <h1 class="wordmark">PowerCut</h1>
+
+      <div class="palette-chips">
+        <div class="chip" style="background: #FF512F;">Orange #FF512F</div>
+        <div class="chip" style="background: #F09819;">Gold #F09819</div>
+        <div class="chip" style="background: #5EC6FF;">Light Blue #5EC6FF</div>
+        <div class="chip" style="background: #0643B1;">Dark Blue #0643B1</div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

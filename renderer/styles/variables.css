@@ -1,0 +1,51 @@
+/* ============================================================= */
+/* CSS Custom Properties — Premium Dark/Glass & Neumorphic        */
+/* ============================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@800&display=swap');
+
+:root {
+  /* Premium Dark Palette */
+  --bg-base: #111111;         
+  --bg-panel: #1A1A1A;        
+  --bg-elevated: #262626;     
+  --border-subtle: #333333;   
+  
+  --text-primary: #EEEEEE;    
+  --text-secondary: #999999;  
+  --text-muted: #666666;      
+  
+  --accent-primary: #4F86F7;  
+  --accent-hover: #3E73DE;    
+  
+  /* Brand legacy (used in some components or wordmark) */
+  --brand-blue: #0643b1;
+  --brand-blue-light: #5ec6ff;
+  --brand-graphite: #292929;
+  --brand-graphite-dark: #1f1f1f;
+  --brand-green: #2e7d32;
+  --brand-red: #c62828;
+  --brand-orange: #FF512F;
+  --brand-gold: #F09819;
+
+  /* Fonts */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-wordmark: 'Outfit', 'Inter', sans-serif;
+  
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 32px;
+  
+  /* Shadows */
+  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-btn: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+
+  /* Neumorphic Dark Slate (for decorative surfaces) */
+  --neu-bg: #1c1d21;
+  --neu-shadow-light: rgba(255, 255, 255, 0.03);
+  --neu-shadow-dark: rgba(0, 0, 0, 0.6);
+  --neu-border: rgba(255, 255, 255, 0.05);
+  --neu-inner-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.5), inset -1px -1px 2px rgba(255, 255, 255, 0.02);
+}

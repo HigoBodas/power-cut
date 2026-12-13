@@ -1,0 +1,414 @@
+{
+  "source_video": "video-referencia-4 (h264).mp4",
+  "content_category": "produto_marca",
+  "emotion_category": "adrenalina_esportivo",
+  "music_tempo_bpm": 152.0,
+  "cuts": [
+    {
+      "cut_time": 2.542,
+      "duration_since_previous_cut": 2.542,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -1.313,
+      "on_beat": false
+    },
+    {
+      "cut_time": 2.625,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -1.23,
+      "on_beat": false
+    },
+    {
+      "cut_time": 2.667,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -1.188,
+      "on_beat": false
+    },
+    {
+      "cut_time": 2.75,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -1.105,
+      "on_beat": false
+    },
+    {
+      "cut_time": 2.792,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -1.063,
+      "on_beat": false
+    },
+    {
+      "cut_time": 2.833,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -1.021,
+      "on_beat": false
+    },
+    {
+      "cut_time": 3.167,
+      "duration_since_previous_cut": 0.333,
+      "nearest_beat_time": 3.855,
+      "offset_from_beat": -0.688,
+      "on_beat": false
+    },
+    {
+      "cut_time": 5.042,
+      "duration_since_previous_cut": 1.875,
+      "nearest_beat_time": 5.039,
+      "offset_from_beat": 0.003,
+      "on_beat": true
+    },
+    {
+      "cut_time": 5.083,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 5.039,
+      "offset_from_beat": 0.045,
+      "on_beat": true
+    },
+    {
+      "cut_time": 5.125,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 5.039,
+      "offset_from_beat": 0.086,
+      "on_beat": false
+    },
+    {
+      "cut_time": 5.333,
+      "duration_since_previous_cut": 0.208,
+      "nearest_beat_time": 5.433,
+      "offset_from_beat": -0.1,
+      "on_beat": false
+    },
+    {
+      "cut_time": 16.208,
+      "duration_since_previous_cut": 10.875,
+      "nearest_beat_time": 16.115,
+      "offset_from_beat": 0.094,
+      "on_beat": false
+    },
+    {
+      "cut_time": 16.333,
+      "duration_since_previous_cut": 0.125,
+      "nearest_beat_time": 16.509,
+      "offset_from_beat": -0.176,
+      "on_beat": false
+    },
+    {
+      "cut_time": 16.375,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 16.509,
+      "offset_from_beat": -0.134,
+      "on_beat": false
+    },
+    {
+      "cut_time": 16.542,
+      "duration_since_previous_cut": 0.167,
+      "nearest_beat_time": 16.509,
+      "offset_from_beat": 0.032,
+      "on_beat": true
+    },
+    {
+      "cut_time": 16.583,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 16.509,
+      "offset_from_beat": 0.074,
+      "on_beat": true
+    },
+    {
+      "cut_time": 17.875,
+      "duration_since_previous_cut": 1.292,
+      "nearest_beat_time": 18.065,
+      "offset_from_beat": -0.19,
+      "on_beat": false
+    },
+    {
+      "cut_time": 17.958,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 18.065,
+      "offset_from_beat": -0.107,
+      "on_beat": false
+    },
+    {
+      "cut_time": 19.083,
+      "duration_since_previous_cut": 1.125,
+      "nearest_beat_time": 19.249,
+      "offset_from_beat": -0.166,
+      "on_beat": false
+    },
+    {
+      "cut_time": 19.708,
+      "duration_since_previous_cut": 0.625,
+      "nearest_beat_time": 19.644,
+      "offset_from_beat": 0.064,
+      "on_beat": true
+    },
+    {
+      "cut_time": 20.333,
+      "duration_since_previous_cut": 0.625,
+      "nearest_beat_time": 20.434,
+      "offset_from_beat": -0.1,
+      "on_beat": false
+    },
+    {
+      "cut_time": 21.125,
+      "duration_since_previous_cut": 0.792,
+      "nearest_beat_time": 21.246,
+      "offset_from_beat": -0.121,
+      "on_beat": false
+    },
+    {
+      "cut_time": 21.375,
+      "duration_since_previous_cut": 0.25,
+      "nearest_beat_time": 21.246,
+      "offset_from_beat": 0.129,
+      "on_beat": false
+    },
+    {
+      "cut_time": 21.542,
+      "duration_since_previous_cut": 0.167,
+      "nearest_beat_time": 21.641,
+      "offset_from_beat": -0.099,
+      "on_beat": false
+    },
+    {
+      "cut_time": 21.625,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 21.641,
+      "offset_from_beat": -0.016,
+      "on_beat": true
+    },
+    {
+      "cut_time": 21.708,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 21.641,
+      "offset_from_beat": 0.067,
+      "on_beat": true
+    },
+    {
+      "cut_time": 21.792,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 21.641,
+      "offset_from_beat": 0.151,
+      "on_beat": false
+    },
+    {
+      "cut_time": 21.875,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 22.013,
+      "offset_from_beat": -0.138,
+      "on_beat": false
+    },
+    {
+      "cut_time": 21.958,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 22.013,
+      "offset_from_beat": -0.054,
+      "on_beat": true
+    },
+    {
+      "cut_time": 22.042,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 22.013,
+      "offset_from_beat": 0.029,
+      "on_beat": true
+    },
+    {
+      "cut_time": 22.125,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 22.013,
+      "offset_from_beat": 0.112,
+      "on_beat": false
+    },
+    {
+      "cut_time": 22.208,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 22.013,
+      "offset_from_beat": 0.196,
+      "on_beat": false
+    },
+    {
+      "cut_time": 22.542,
+      "duration_since_previous_cut": 0.333,
+      "nearest_beat_time": 22.407,
+      "offset_from_beat": 0.134,
+      "on_beat": false
+    },
+    {
+      "cut_time": 24.292,
+      "duration_since_previous_cut": 1.75,
+      "nearest_beat_time": 24.381,
+      "offset_from_beat": -0.089,
+      "on_beat": false
+    },
+    {
+      "cut_time": 25.083,
+      "duration_since_previous_cut": 0.792,
+      "nearest_beat_time": 25.194,
+      "offset_from_beat": -0.11,
+      "on_beat": false
+    },
+    {
+      "cut_time": 26.167,
+      "duration_since_previous_cut": 1.083,
+      "nearest_beat_time": 26.355,
+      "offset_from_beat": -0.188,
+      "on_beat": false
+    },
+    {
+      "cut_time": 26.5,
+      "duration_since_previous_cut": 0.333,
+      "nearest_beat_time": 26.355,
+      "offset_from_beat": 0.145,
+      "on_beat": false
+    },
+    {
+      "cut_time": 26.583,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 26.749,
+      "offset_from_beat": -0.166,
+      "on_beat": false
+    },
+    {
+      "cut_time": 26.667,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 26.749,
+      "offset_from_beat": -0.083,
+      "on_beat": false
+    },
+    {
+      "cut_time": 26.75,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 26.749,
+      "offset_from_beat": 0.001,
+      "on_beat": true
+    },
+    {
+      "cut_time": 27.042,
+      "duration_since_previous_cut": 0.292,
+      "nearest_beat_time": 27.144,
+      "offset_from_beat": -0.102,
+      "on_beat": false
+    },
+    {
+      "cut_time": 29.625,
+      "duration_since_previous_cut": 2.583,
+      "nearest_beat_time": 29.513,
+      "offset_from_beat": 0.112,
+      "on_beat": false
+    },
+    {
+      "cut_time": 29.708,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 29.513,
+      "offset_from_beat": 0.196,
+      "on_beat": false
+    },
+    {
+      "cut_time": 29.792,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 29.931,
+      "offset_from_beat": -0.139,
+      "on_beat": false
+    },
+    {
+      "cut_time": 29.875,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 29.931,
+      "offset_from_beat": -0.056,
+      "on_beat": true
+    },
+    {
+      "cut_time": 29.958,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 29.931,
+      "offset_from_beat": 0.028,
+      "on_beat": true
+    },
+    {
+      "cut_time": 30.125,
+      "duration_since_previous_cut": 0.167,
+      "nearest_beat_time": 29.931,
+      "offset_from_beat": 0.194,
+      "on_beat": false
+    },
+    {
+      "cut_time": 30.208,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 30.325,
+      "offset_from_beat": -0.117,
+      "on_beat": false
+    },
+    {
+      "cut_time": 30.292,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 30.325,
+      "offset_from_beat": -0.034,
+      "on_beat": true
+    },
+    {
+      "cut_time": 30.375,
+      "duration_since_previous_cut": 0.083,
+      "nearest_beat_time": 30.325,
+      "offset_from_beat": 0.05,
+      "on_beat": true
+    },
+    {
+      "cut_time": 30.542,
+      "duration_since_previous_cut": 0.167,
+      "nearest_beat_time": 30.72,
+      "offset_from_beat": -0.178,
+      "on_beat": false
+    },
+    {
+      "cut_time": 30.583,
+      "duration_since_previous_cut": 0.042,
+      "nearest_beat_time": 30.72,
+      "offset_from_beat": -0.137,
+      "on_beat": false
+    }
+  ],
+  "cut_count": 52,
+  "on_beat_ratio": 0.269,
+  "two_frame_strobe_gap_count": 21,
+  "clusters_3plus": [
+    {
+      "start": 2.542,
+      "end": 2.833,
+      "count": 6
+    },
+    {
+      "start": 5.042,
+      "end": 5.333,
+      "count": 4
+    },
+    {
+      "start": 16.208,
+      "end": 16.583,
+      "count": 5
+    },
+    {
+      "start": 21.125,
+      "end": 22.208,
+      "count": 11
+    },
+    {
+      "start": 26.5,
+      "end": 27.042,
+      "count": 5
+    },
+    {
+      "start": 29.625,
+      "end": 30.583,
+      "count": 11
+    }
+  ],
+  "techniques_identified": [
+    "pre_drop_glitch_tension",
+    "hard_cut_on_beat_motion_blur",
+    "sync_duplo_step_cut",
+    "strobe_2frame_perfeito",
+    "strobe_loop_climax"
+  ]
+}

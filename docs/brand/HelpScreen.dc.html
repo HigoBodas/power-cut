@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; background: #141414; }
+    a { color: #5ec6ff; } a:hover { color: #0643b1; }
+  </style>
+</helmet>
+
+<div style="width:1400px; min-height:900px; background:#141414; color:#f5f5f5; box-sizing:border-box; position:relative;">
+
+  <!-- Top bar -->
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:20px 28px; border-bottom:1px solid #232323;">
+    <div style="display:flex; gap:8px;">
+      <div style="width:13px;height:13px;border-radius:50%;background:#ff5f57;"></div>
+      <div style="width:13px;height:13px;border-radius:50%;background:#febc2e;"></div>
+      <div style="width:13px;height:13px;border-radius:50%;background:#28c840;"></div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div style="width:44px; height:44px; border-radius:50%; background:#0643b1; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 3px #1f3a66;">
+        <svg width="30" height="30" viewBox="0 0 240 240">
+          <path d="M 44 44 H 108 A 64 64 0 0 1 44 108 Z" fill="#ffffff"/>
+          <g transform="translate(150,66)"><path d="M0,-26 C4,-7 7,-4 26,0 C7,4 4,7 0,26 C-4,7 -7,4 -26,0 C-7,-4 -4,-7 0,-26 Z" fill="#5ec6ff"/></g>
+          <circle cx="70" cy="150" r="22" fill="#ffffff"/>
+          <path d="M 106 128 H 168 A 22 22 0 0 1 168 172 H 106 Z" fill="#5ec6ff"/>
+        </svg>
+      </div>
+      <div style="line-height:1.1;">
+        <div style="font-weight:800; font-size:15px; letter-spacing:0.04em;">HYPECUT</div>
+        <div style="font-size:11px; color:#8a8f98;">v0.1.0-mvp</div>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:12px;">
+      <!-- language switcher, shown open -->
+      <div style="position:relative;">
+        <div style="display:flex; align-items:center; gap:8px; border:1px solid #0643b1; background:#1b2740; border-radius:10px; padding:8px 14px; font-size:14px; color:#f5f5f5; font-weight:600;">
+          <span style="font-size:16px;">🇧🇷</span> PT
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5ec6ff" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+
+        <div style="position:absolute; top:48px; left:0; width:190px; background:#1f1f1f; border:1px solid #2c2c2c; border-radius:14px; padding:8px; box-shadow:0 12px 32px rgba(0,0,0,0.5); z-index:6;">
+          <sc-for list="{{languages}}" as="lang">
+            <div style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; font-size:14px; color:{{lang.textColor}}; background:{{lang.bg}}; font-weight:{{lang.weight}};">
+              <span style="font-size:17px;">{{lang.flag}}</span>
+              <span>{{lang.label}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- "..." menu button, shown expanded below -->
+      <div style="position:relative;">
+        <div style="width:36px;height:36px;border-radius:50%;background:#232323; display:flex; align-items:center; justify-content:center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#e0e0e0"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </div>
+
+        <!-- dropdown, open -->
+        <div style="position:absolute; top:44px; right:0; width:260px; background:#1f1f1f; border:1px solid #2c2c2c; border-radius:14px; padding:8px; box-shadow:0 12px 32px rgba(0,0,0,0.5); z-index:5;">
+          <sc-for list="{{menuItems}}" as="item">
+            <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:8px; font-size:14px; color:#e6e6e6;">
+              <span style="width:18px; height:18px; display:flex; align-items:center; justify-content:center; color:#5ec6ff;">{{item.icon}}</span>
+              <span>{{item.label}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <div style="text-align:center; margin-top:56px;">
+    <h1 style="font-size:34px; font-weight:800; margin:0;">Iniciar o HypeCut no DaVinci</h1>
+  </div>
+
+  <!-- Single DaVinci instruction block (Premiere removed for now) -->
+  <div style="display:flex; justify-content:center; margin-top:44px;">
+    <div style="width:620px; text-align:center;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px;">
+        <svg width="36" height="36" viewBox="0 0 240 240">
+          <rect x="0" y="0" width="240" height="240" rx="48" fill="#0643b1"/>
+          <path d="M 44 44 H 108 A 64 64 0 0 1 44 108 Z" fill="#ffffff"/>
+          <g transform="translate(150,66)"><path d="M0,-26 C4,-7 7,-4 26,0 C7,4 4,7 0,26 C-4,7 -7,4 -26,0 C-7,-4 -4,-7 0,-26 Z" fill="#5ec6ff"/></g>
+          <circle cx="70" cy="150" r="22" fill="#ffffff"/>
+          <path d="M 106 128 H 168 A 22 22 0 0 1 168 172 H 106 Z" fill="#5ec6ff"/>
+        </svg>
+        <span style="font-size:28px; font-weight:800;">DaVinci Resolve</span>
+      </div>
+      <p style="color:#b0b4ba; font-size:16px; margin:12px 0 4px 0;">Inicie o script em:</p>
+      <p style="font-size:19px; font-weight:700; margin:0 0 28px 0;">Workspace &gt; Scripts &gt; HypeCut</p>
+
+      <!-- illustrative simplified menu graphic -->
+      <div style="background:#1b1b1b; border:1px solid #2a2a2a; border-radius:14px; padding:18px; text-align:left; position:relative;">
+        <div style="display:flex; gap:22px; font-size:13px; color:#8a8f98; padding-bottom:10px; border-bottom:1px solid #262626;">
+          <span style="position:relative; color:#f5f5f5; font-weight:700;">
+            Workspace
+            <span style="position:absolute; top:-14px; left:-10px; background:#0643b1; color:#fff; font-size:10px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center;">1</span>
+          </span>
+          <span>View</span>
+          <span>Help</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:2px; margin-top:10px; font-size:13px; color:#c7c7c7;">
+          <div style="padding:6px 8px;">Switch to Page ›</div>
+          <div style="padding:6px 8px;">Show Panel in Workspace ›</div>
+          <div style="position:relative; padding:6px 8px; background:#0643b1; border-radius:6px; color:#fff; font-weight:700;">
+            Scripts ›
+            <span style="position:absolute; top:2px; left:-10px; background:#0643b1; color:#fff; font-size:10px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #1b1b1b;">2</span>
+          </div>
+          <div style="margin-left:120px; margin-top:-34px; background:#232323; border:1px solid #333; border-radius:8px; padding:6px; width:160px; position:relative;">
+            <div style="padding:6px 10px; border-radius:6px; background:#5ec6ff; color:#0a0a0a; font-weight:700; font-size:13px; position:relative;">
+              HypeCut
+              <span style="position:absolute; top:-8px; right:-8px; background:#0643b1; color:#fff; font-size:10px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #1b1b1b;">3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer troubleshooting -->
+  <div style="text-align:center; margin-top:56px; padding-bottom:64px;">
+    <h2 style="font-size:20px; font-weight:800; margin:0 0 10px 0;">Não encontra ou não funciona? Reinicie o DaVinci Resolve</h2>
+    <p style="color:#8a8f98; font-size:14px; margin:0;">Ainda não consegue encontrá-lo depois de reiniciar o DaVinci? Fale com a gente em <span style="color:#5ec6ff;">[seu e-mail de suporte]</span></p>
+  </div>
+
+</div>
+
+</x-dc>
+<script data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      languages: [
+        { flag: "🇧🇷", label: "Português", textColor: "#ffffff", bg: "#0643b1", weight: "700" },
+        { flag: "🇺🇸", label: "English", textColor: "#e6e6e6", bg: "transparent", weight: "500" },
+        { flag: "🇪🇸", label: "Español", textColor: "#e6e6e6", bg: "transparent", weight: "500" },
+      ],
+      menuItems: [
+        { label: "Gerenciar chave de licença", icon: "👤" },
+        { label: "Estatísticas de uso", icon: "📊" },
+        { label: "Central de ajuda", icon: "📘" },
+        { label: "Avaliar o HypeCut", icon: "💬" },
+        { label: "Reportar um bug", icon: "✉️" },
+        { label: "Solicitar um recurso", icon: "✨" },
+        { label: "Configurações", icon: "⚙️" },
+        { label: "Redefinir configurações", icon: "↺" },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

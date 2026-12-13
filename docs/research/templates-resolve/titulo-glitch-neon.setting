@@ -1,0 +1,155 @@
+{
+	Tools = ordered() {
+		TituloGlitchNeon = MacroOperator {
+			Inputs = ordered() {
+				Input1 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "StyledText",
+					Name = "Text",
+				},
+				Input2 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Font",
+					Name = "Font",
+					ControlGroup = 2,
+				},
+				Input3 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Style",
+					Name = "Style",
+					ControlGroup = 2,
+				},
+				Input4 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Size",
+					Name = "Size",
+				},
+				Input5 = InstanceInput {
+					SourceOp = "Glow1",
+					Source = "GlowSize",
+					Name = "Neon Glow",
+				},
+				Input6 = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Color2",
+					Name = "Outline Color",
+				}
+			},
+			Outputs = ordered() {
+				MainOutput1 = InstanceOutput {
+					SourceOp = "ChromaticAberration1",
+					Source = "Output",
+				}
+			},
+			ViewInfo = GroupInfo { Pos = { 0, 0 } },
+			Tools = ordered() {
+				Text1 = TextPlus {
+					Inputs = {
+						Width = Input { Value = 1920, },
+						Height = Input { Value = 1080, },
+						["Select.Position"] = Input { Value = 1, },
+						Center = Input { Value = { 0.5, 0.5 }, },
+						StyledText = Input { Value = "NEW AGENT", },
+						Font = Input { Value = "Impact", },
+						Style = Input { Value = "Regular", },
+						Size = Input { Value = 0.15, },
+						ShadingElements = Input {
+							Value = {
+								[1] = {
+									Enable = true,
+									Name = "Text",
+									Type = 1,
+									Color = { R = 1, G = 1, B = 1, A = 1 },
+								},
+								[2] = {
+									Enable = true,
+									Name = "Outline",
+									Type = 2,
+									Color = { R = 0.8, G = 0.1, B = 1.0, A = 1 }, -- Roxo Neon Base
+									Thickness = 0.04,
+								}
+							},
+						}
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 0 } },
+				},
+				TransformScale = Transform {
+					Inputs = {
+						Input = Input {
+							SourceOp = "Text1",
+							Source = "Output",
+						},
+						Size = Input {
+							SourceOp = "ScaleAnim",
+							Source = "Value",
+						},
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, 0 } },
+				},
+				ScaleAnim = BezierSpline {
+					SplineColor = { Red = 255, Green = 0, Blue = 255 },
+					CtrlWZoom = false,
+					KeyFrames = {
+						[0] = { 0.0, RH = { 3, 0.0 }, Flags = { Linear = true } },
+						[10] = { 1.2, LH = { 7, 1.2 }, RH = { 13, 1.2 }, Flags = { Linear = true } },
+						[15] = { 1.0, LH = { 12, 1.0 }, Flags = { Linear = true } }
+					}
+				},
+				Glow1 = Glow {
+					Inputs = {
+						Input = Input {
+							SourceOp = "TransformScale",
+							Source = "Output",
+						},
+						GlowSize = Input { Value = 20.0, },
+						Glow = Input { Value = 0.8, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 220, 0 } },
+				},
+				ChromaticAberration1 = ChannelBooleans {
+					Inputs = {
+						Background = Input {
+							SourceOp = "Glow1",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "Displace1",
+							Source = "Output",
+						},
+						Operation = Input { Value = 10, }, -- Add or Screen to split RGB slightly
+						ToRed = Input { Value = 0, }, -- Kill Red in Foreground
+					},
+					ViewInfo = OperatorInfo { Pos = { 330, 0 } },
+				},
+				FastNoise1 = FastNoise {
+					Inputs = {
+						Width = Input { Value = 1920, },
+						Height = Input { Value = 1080, },
+						Detail = Input { Value = 5, },
+						XScale = Input { Value = 100, }, -- Stretched horizontally to make lines
+						YScale = Input { Value = 0.5, },
+						SeetheRate = Input { Value = 0.5, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 330, 100 } },
+				},
+				Displace1 = Displace {
+					Inputs = {
+						Input = Input {
+							SourceOp = "Glow1",
+							Source = "Output",
+						},
+						Foreground = Input {
+							SourceOp = "FastNoise1",
+							Source = "Output",
+						},
+						Type = Input { Value = 1, }, -- X,Y
+						XOffset = Input { Value = 0.01, },
+						YOffset = Input { Value = 0.0, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 220, 50 } },
+				}
+			}
+		}
+	},
+	ActiveTool = "TituloGlitchNeon"
+}
