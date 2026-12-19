@@ -40,5 +40,5 @@ def p_transicao():
 
 
 def pico(p):
-    """0 nas pontas, 1 no meio (seno em graus, como no parser do Fusion)."""
-    return f"sin(180*{p})"
+    """0 nas pontas, 1 no meio. O parser de expressões do Fusion usa radianos."""
+    return f"sin(3.14159265*{p})"

@@ -1,7 +1,7 @@
 """Transforma o .setting de um efeito numa composição (.comp) para TimelineItem.ImportFusionComp.
 
 O .setting é `{ Tools = ordered() { NOME = MacroOperator {...} }, ActiveTool = "NOME" }`.
-A comp liga MediaIn1 -> NOME -> MediaOut1.
+A comp liga MediaIn1 -> NOME -> MediaOut1 (as duas pontas ficam nas ferramentas internas).
 
 A entrada principal da macro (MainInput1, um InstanceInput que aponta para uma
 ferramenta interna) não é mexida. A ligação ao MediaIn1 entra na tabela
@@ -16,6 +16,7 @@ def efeito_para_comp(texto_setting: str, nome_macro: str) -> str:
         raise ValueError("setting inválido: não começa com { e termina com }")
     macro = _trecho_macro(corpo, nome_macro)
     macro = _ligar_entrada_principal(macro, nome_macro)
+    saida_op, saida_src = _saida_principal(macro)
     return (
         "Composition {\n"
         "\tTools = ordered() {\n"
@@ -26,13 +27,25 @@ def efeito_para_comp(texto_setting: str, nome_macro: str) -> str:
         f"{macro},\n"
         "\t\tMediaOut1 = MediaOut {\n"
         "\t\t\tInputs = {\n"
-        f'\t\t\t\tInput = Input {{ SourceOp = "{nome_macro}", Source = "Output", }},\n'
+        f'\t\t\t\tInput = Input {{ SourceOp = "{saida_op}", Source = "{saida_src}", }},\n'
         "\t\t\t},\n"
         "\t\t\tViewInfo = OperatorInfo { Pos = { 220, 0 } },\n"
         "\t\t},\n"
         "\t},\n"
         "}\n"
     )
+
+
+def _saida_principal(macro: str) -> tuple[str, str]:
+    """Ferramenta interna e saída que a MainOutput1 da macro aponta.
+
+    No Resolve 21.2.1, ligar o MediaOut1 em "NOME.Output" deixa a entrada solta
+    (a macro não tem essa saída); a ligação precisa ir na ferramenta interna.
+    """
+    m = re.search(r'MainOutput1 = InstanceOutput \{\s*SourceOp = "([^"]+)",\s*Source = "([^"]+)"', macro)
+    if not m:
+        raise ValueError("macro sem MainOutput1 apontando para uma ferramenta interna")
+    return m.group(1), m.group(2)
 
 
 def _fim_bloco(texto: str, abre: int) -> int:

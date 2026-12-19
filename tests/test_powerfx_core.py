@@ -69,7 +69,7 @@ def test_comp_liga_mediain_e_mediaout():
     assert "MediaIn1 = MediaIn" in texto
     assert 'MediaOut1 = MediaOut' in texto
     assert 'SourceOp = "MediaIn1"' in texto
-    assert 'SourceOp = "PFX_Teste"' in texto
+    assert "PFX_Teste = MacroOperator" in texto
     assert texto.count("{") == texto.count("}")
 
 
@@ -135,3 +135,18 @@ def test_modulo_opcional_ausente_e_ignorado(monkeypatch):
 
     monkeypatch.setattr(importlib, "import_module", falha)
     instalar._carregar_modulos()  # não levanta
+
+
+def test_mediaout_liga_na_saida_da_ferramenta_interna():
+    # Validado no Resolve 21.2.1 (Task 2): "NOME.Output" não existe numa macro e deixa
+    # o MediaOut1 solto (quadro preto); a ligação vai na ferramenta que a MainOutput1 aponta.
+    texto = efeito_para_comp(_macro_simples(), "PFX_Teste")
+    saida = texto[texto.index("MediaOut1 = MediaOut"):]
+    assert 'SourceOp = "Xf", Source = "Output"' in saida
+    assert 'SourceOp = "PFX_Teste"' not in saida
+
+
+def test_pico_usa_radianos():
+    # O parser de expressões do Fusion trabalha em radianos (medido na Task 2).
+    assert "sin(180*" not in registro.pico("p")
+    assert "3.14159265" in registro.pico("p")
