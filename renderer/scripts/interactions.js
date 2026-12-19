@@ -253,6 +253,19 @@
             }
           });
 
+          // Tempo restante: o motor manda `eta` na pontuação (a etapa longa);
+          // depois dela só faltam passos curtos.
+          const etaEl = document.querySelector('.progress-eta');
+          if (etaEl) {
+            if (progress.eta) {
+              etaEl.textContent = `⏳ Tempo restante: ${progress.eta}`;
+            } else if (progress.stage === 'options' || progress.stage === 'timelines') {
+              etaEl.textContent = '⏳ Quase pronto: finalizando…';
+            } else if (progress.stage === 'fetch') {
+              etaEl.textContent = '⏳ Tempo restante: calculando…';
+            }
+          }
+
           if (progress.time_saved) {
             const timeSavedEl = document.querySelector('.progress-time-saved');
             if (timeSavedEl) timeSavedEl.textContent = `⏱ Tempo economizado: ${progress.time_saved}`;

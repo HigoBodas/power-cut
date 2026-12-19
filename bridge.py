@@ -65,10 +65,12 @@ def _respond(req_id, *, result=None, error=None) -> None:
     _send(resp)
 
 
-def _progress(req_id, stage: str, percent: float, status: str, time_saved: str = None) -> None:
+def _progress(req_id, stage: str, percent: float, status: str, time_saved: str = None, eta: str = None) -> None:
     data = {"stage": stage, "percent": round(percent, 4), "status": status}
     if time_saved is not None:
         data["time_saved"] = time_saved
+    if eta is not None:
+        data["eta"] = eta
     _send({"id": req_id, "progress": data})
 
 
@@ -156,6 +158,7 @@ def _run_analysis(req_id, params):
     from hypecut.selector import generate_options, CutOption, score_to_band
     from hypecut.timeline_builder import build_candidate_timelines
     from hypecut.gui.presets import preset_weights_for_engine_a
+    from hypecut.progress_eta import EtaEstimator, clip_weight_seconds, fill_missing_weights, format_eta
 
     ENGINE_CLASSES = {"A": EngineA, "B": EngineB, "C": EngineC}
 
@@ -231,15 +234,31 @@ def _run_analysis(req_id, params):
         analysis_start = time.time()
         raw_duration = 0.0
 
+        # Tempo restante: cada clipe pesa a sua duração (clipe longo demora mais).
+        clip_weights = fill_missing_weights([clip_weight_seconds(c.media_pool_item) for c in source_clips])
+        eta = EtaEstimator(total_weight=sum(clip_weights))
+        done_weight = 0.0
+        last_report = 0.0
+
+        def report(index, clip, partial_weight=0.0):
+            elapsed = time.time() - analysis_start
+            current = done_weight + partial_weight
+            _progress(
+                req_id, "scoring", eta.fraction(current),
+                f"Analisando clipe {index}/{total_clips}: {clip.name}",
+                time_saved=_format_duration(max(0.0, raw_duration - elapsed)),
+                eta=format_eta(eta.remaining_seconds(current, elapsed)),
+            )
+
         for index, clip in enumerate(source_clips, start=1):
             if _cancel_event.is_set():
                 _respond(req_id, error={"code": -2, "message": "Análise cancelada"})
                 return
 
-            frac = (index - 1) / total_clips
-            elapsed = time.time() - analysis_start
-            time_saved = max(0.0, raw_duration - elapsed)
-            _progress(req_id, "scoring", frac, f"Analisando clipe {index}/{total_clips}: {clip.name}", time_saved=_format_duration(time_saved))
+            if index > 1:
+                done_weight += clip_weights[index - 2]
+            report(index, clip)
+            last_report = time.time()
 
             try:
                 scenes = detect_scenes(clip.file_path)
@@ -249,11 +268,16 @@ def _run_analysis(req_id, params):
 
             if scenes:
                 raw_duration += scenes[-1][1]
+            clip_length = scenes[-1][1] if scenes else 0.0
 
             for start_sec, end_sec in scenes:
                 if _cancel_event.is_set():
                     _respond(req_id, error={"code": -2, "message": "Análise cancelada"})
                     return
+                # Clipe longo: atualiza a barra e o tempo restante no meio dele (no máx. a cada 2 s).
+                if clip_length > 0 and time.time() - last_report >= 2.0:
+                    report(index, clip, clip_weights[index - 1] * min(1.0, start_sec / clip_length))
+                    last_report = time.time()
                 try:
                     result = engine.score_segment(clip.file_path, start_sec, end_sec)
                 except Exception:

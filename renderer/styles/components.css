@@ -580,6 +580,14 @@
   margin: 4px 0;
 }
 
+.progress-eta {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: #ffffff;
+  margin: 8px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
 .progress-time-saved {
   font-size: var(--font-size-sm);
   color: var(--brand-blue-light);
