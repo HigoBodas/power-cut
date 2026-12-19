@@ -685,3 +685,8 @@
   padding-top: 28px;
   padding-bottom: 8px;
 }
+
+.progress-status.is-error {
+  color: #ff8a80;
+  font-weight: 600;
+}

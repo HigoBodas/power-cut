@@ -201,6 +201,40 @@
     }
     pollResolve();
 
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    // Se a análise falha, a tela não pode ficar presa no "Cancelar análise":
+    // mostra o motivo e troca o botão por "Voltar".
+    function showAnalysisError(e) {
+      const raw = (e && e.message) ? e.message : String(e || 'erro desconhecido');
+      const msg = raw.replace(/^Error invoking remote method '[^']*':\s*/, '').replace(/^Error:\s*/, '');
+      const status = document.querySelector('.progress-status');
+      if (status) {
+        status.textContent = `Não deu para terminar: ${msg}`;
+        status.classList.add('is-error');
+      }
+      const eta = document.querySelector('.progress-eta');
+      if (eta) eta.textContent = '';
+      if (cancelBtn) {
+        cancelBtn.textContent = 'Voltar';
+        cancelBtn.dataset.mode = 'back';
+      }
+    }
+
+    function resetProgressCard() {
+      const status = document.querySelector('.progress-status');
+      if (status) {
+        status.textContent = 'Preparando análise...';
+        status.classList.remove('is-error');
+      }
+      const eta = document.querySelector('.progress-eta');
+      if (eta) eta.textContent = '⏳ Tempo restante: calculando…';
+      if (cancelBtn) {
+        cancelBtn.textContent = 'Cancelar análise';
+        delete cancelBtn.dataset.mode;
+      }
+    }
+
     const analyzeBtn = document.getElementById('analyzeBtn');
     if (analyzeBtn) {
       analyzeBtn.addEventListener('click', async () => {
@@ -221,6 +255,7 @@
           processResults.classList.add('hidden');
           processProgress.classList.remove('hidden');
         }
+        resetProgressCard();
         
         const STAGE_ORDER = ['fetch', 'scoring', 'options', 'timelines'];
         window.powercut.onProgress((data) => {
@@ -280,15 +315,20 @@
           }
         } catch (e) {
           console.error("Analysis failed:", e);
+          showAnalysisError(e);
         } finally {
           window.powercut.removeProgressListener();
         }
       });
     }
 
-    const cancelBtn = document.getElementById('cancelBtn');
     if (cancelBtn) {
       cancelBtn.addEventListener('click', async () => {
+        if (cancelBtn.dataset.mode === 'back') {
+          resetProgressCard();
+          if (window.showScreen) window.showScreen('screen-review');
+          return;
+        }
         try {
           await window.powercut.cancelAnalysis();
         } catch (e) {

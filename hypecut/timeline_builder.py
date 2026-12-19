@@ -10,7 +10,7 @@ def build_candidate_timelines(project, options) -> list[tuple[str, object]]:
         raise rc.ResolveConnectionError("Nenhuma timeline ativa para duplicar.")
     created = []
     for option in options:
-        candidate_name = f"HypeCut · {option.label} ({option.overall_score:.0f}pts)"
+        candidate_name = rc.safe_timeline_name(f"HypeCut · {option.label} ({option.overall_score:.0f}pts)")
         timeline = rc.duplicate_timeline(source_timeline, candidate_name)
         rc.clear_timeline(timeline)
         rc.append_segments(project, timeline, option.segments)
