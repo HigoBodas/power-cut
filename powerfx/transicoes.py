@@ -34,9 +34,9 @@ def whip_pan():
     t = O()
     _ctrl(t, 1.0)
     t["SaiXf"] = tool("Transform", {"Center": IE(f"Point(0.5-1.2*Ctrl.Forca*pow({P_SAI},2), 0.5)"), "Edges": I(3)}, (0, 0))
-    t["SaiBlur"] = tool("DirectionalBlur", {"Type": I(0), "Length": IE(f"0.12*Ctrl.Forca*{pico(P_SAI)}"), "Input": IS("SaiXf")}, (110, 0))
+    t["SaiBlur"] = tool("DirectionalBlur", {"Type": I(0), "Length": IE(f"0.12*Ctrl.Forca*{P_SAI}"), "Input": IS("SaiXf")}, (110, 0))
     t["EntraXf"] = tool("Transform", {"Center": IE(f"Point(0.5+1.2*Ctrl.Forca*pow(1-{P_ENTRA},2), 0.5)"), "Edges": I(3)}, (0, 40))
-    t["EntraBlur"] = tool("DirectionalBlur", {"Type": I(0), "Length": IE(f"0.12*Ctrl.Forca*{pico(P_ENTRA)}"), "Input": IS("EntraXf")}, (110, 40))
+    t["EntraBlur"] = tool("DirectionalBlur", {"Type": I(0), "Length": IE(f"0.12*Ctrl.Forca*(1-{P_ENTRA})"), "Input": IS("EntraXf")}, (110, 40))
     t["Troca"] = tool("Dissolve", {"Mix": IE(f"iif({P}<0.5,0,1)"), "Background": IS("SaiBlur"), "Foreground": IS("EntraBlur")}, (220, 20))
     return _grupo("PFX_WhipPan", t, "Troca", ("SaiXf", "Input"), ("EntraXf", "Input"),
                   [pub("Ctrl", "Forca", "Força", 1.0)])
@@ -93,10 +93,10 @@ def spin():
     _ctrl(t, 1.0)
     t["SaiXf"] = tool("Transform", {"Angle": IE(f"-180*Ctrl.Forca*pow({P_SAI},2)"),
                                     "Size": IE(f"1+0.3*{P_SAI}"), "Edges": I(3)}, (0, 0))
-    t["SaiBlur"] = tool("DirectionalBlur", {"Type": I(1), "Length": IE(f"0.08*Ctrl.Forca*{pico(P_SAI)}"), "Input": IS("SaiXf")}, (110, 0))
+    t["SaiBlur"] = tool("DirectionalBlur", {"Type": I(1), "Length": IE(f"0.08*Ctrl.Forca*{P_SAI}"), "Input": IS("SaiXf")}, (110, 0))
     t["EntraXf"] = tool("Transform", {"Angle": IE(f"180*Ctrl.Forca*pow(1-{P_ENTRA},2)"),
                                       "Size": IE(f"1.3-0.3*{P_ENTRA}"), "Edges": I(3)}, (0, 40))
-    t["EntraBlur"] = tool("DirectionalBlur", {"Type": I(1), "Length": IE(f"0.08*Ctrl.Forca*{pico(P_ENTRA)}"), "Input": IS("EntraXf")}, (110, 40))
+    t["EntraBlur"] = tool("DirectionalBlur", {"Type": I(1), "Length": IE(f"0.08*Ctrl.Forca*(1-{P_ENTRA})"), "Input": IS("EntraXf")}, (110, 40))
     t["Troca"] = tool("Dissolve", {"Mix": IE(f"iif({P}<0.5,0,1)"), "Background": IS("SaiBlur"), "Foreground": IS("EntraBlur")}, (220, 20))
     return _grupo("PFX_Spin", t, "Troca", ("SaiXf", "Input"), ("EntraXf", "Input"),
                   [pub("Ctrl", "Forca", "Força", 1.0)])
