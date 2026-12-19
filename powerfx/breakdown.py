@@ -137,44 +137,54 @@ def one_frame():
 
 @efeito("PFX Poeira")
 def poeira():
-    """Poeira e riscos de filme por cima do clipe, procedurais (ruído limiarizado, sem arquivos), Screen, mudam a cada quadro."""
+    """Poeira e riscos de filme por cima do clipe, procedurais (ruído limiarizado, sem arquivos), Screen, mudam a cada quadro.
+
+    Os geradores seguem a resolução do clipe (Orig.Input.OriginalWidth/Height), não a da timeline."""
     t = O()
-    # pontinhos: ruído fino, só os picos passam do limiar
-    t["RuidoPo"] = tool("FastNoise", {"UseFrameFormatSettings": I(1), "Detail": I(1), "Contrast": I(3),
-                                      "XScale": I(90), "SeetheRate": I(1),
+    t["Orig"] = tool("Transform", {}, (0, 0))
+    # pontinhos: ruído fino, só os picos raros passam do limiar
+    t["RuidoPo"] = tool("FastNoise", {"UseFrameFormatSettings": I(0), "Width": IE("Orig.Input.OriginalWidth"), "Height": IE("Orig.Input.OriginalHeight"), "Detail": I(1), "Contrast": I(3),
+                                      "XScale": I(20), "SeetheRate": I(1),
                                       "Center": IE("Point(0.5+0.4*sin(time*97), 0.5+0.4*sin(time*61))"),
                                       "Color1Alpha": I(1)}, (0, 60))
-    t["Po"] = tool("BrightnessContrast", {"Low": I(0.78), "High": I(0.8), "Input": IS("RuidoPo")}, (110, 60))
-    # riscos: ruído esticado na vertical (linhas finas), também limiarizado
-    t["RuidoRisco"] = tool("FastNoise", {"UseFrameFormatSettings": I(1), "Detail": I(1), "Contrast": I(3),
-                                         "LockXY": I(0), "XScale": I(40), "YScale": I(0.2), "SeetheRate": I(1),
+    t["Po"] = tool("BrightnessContrast", {"Low": I(0.93), "High": I(0.95), "Input": IS("RuidoPo")}, (110, 60))
+    # riscos: ruído esticado na vertical, poucas linhas finas e mais fracas
+    t["RuidoRisco"] = tool("FastNoise", {"UseFrameFormatSettings": I(0), "Width": IE("Orig.Input.OriginalWidth"), "Height": IE("Orig.Input.OriginalHeight"), "Detail": I(1), "Contrast": I(3),
+                                         "LockXY": I(0), "XScale": I(20), "YScale": I(0.2), "SeetheRate": I(1),
                                          "Center": IE("Point(0.5+0.4*sin(time*83), 0.5)"),
                                          "Color1Alpha": I(1)}, (0, 100))
-    t["Risco"] = tool("BrightnessContrast", {"Low": I(0.82), "High": I(0.84), "Input": IS("RuidoRisco")}, (110, 100))
+    t["Risco"] = tool("BrightnessContrast", {"Low": I(0.93), "High": I(0.95), "Gain": I(0.5),
+                                             "Input": IS("RuidoRisco")}, (110, 100))
     t["Textura"] = tool("Merge", {"Background": IS("Po"), "Foreground": IS("Risco"), "ApplyMode": I("Screen"),
                                   "PerformDepthMerge": I(0)}, (220, 80))
-    t["Junta"] = tool("Merge", {"Foreground": IS("Textura"), "ApplyMode": I("Screen"),
+    t["Junta"] = tool("Merge", {"Background": IS("Orig"), "Foreground": IS("Textura"), "ApplyMode": I("Screen"),
                                 "Blend": IE("Saida.Forca"), "PerformDepthMerge": I(0)}, (330, 0))
     t["Saida"] = fx_saida("Junta", {"Forca": uc_number("Intensidade", 0.6, 0, 1)}, {"Forca": I(0.6)}, in_dur=0, pos=(440, 0))
-    return macro("PFX_Poeira", t, [pub("Saida", "Forca", "Intensidade", 0.6)], "Saida", main_input=("Junta", "Background"))
+    return macro("PFX_Poeira", t, [pub("Saida", "Forca", "Intensidade", 0.6)], "Saida", main_input=("Orig", "Input"))
 
 
 @efeito("PFX Partículas")
 def particulas():
-    """Faíscas que cruzam a tela (pEmitter -> pRender 2D), por cima do clipe; já existem desde o primeiro quadro."""
+    """Faíscas que cruzam a tela (pEmitter -> pRender 2D), por cima do clipe; já existem desde o primeiro quadro.
+
+    O pRender segue a resolução do clipe (Orig.Input.OriginalWidth/Height). ParticleStyle.Size não é normalizado
+    (0.8 dá faíscas pequenas em 1080 de largura)."""
     t = O()
-    t["Emissor"] = tool("pEmitter", {"Number": I(30), "Lifespan": I(45), "LifespanVariance": I(15),
+    t["Orig"] = tool("Transform", {}, (0, 0))
+    t["Emissor"] = tool("pEmitter", {"Number": I(6), "Lifespan": I(45), "LifespanVariance": I(15),
                                      "Velocity": I(0.25), "VelocityVariance": I(0.15),
                                      "Angle": I(200), "AngleVariance": I(35),
-                                     "Style": I("ParticleStyleBlob"), "ParticleStyle.Size": I(0.04),
+                                     "Style": I("ParticleStyleBlob"), "ParticleStyle.Size": I(0.8),
+                                     "ParticleStyle.SizeVariance": I(0.6),
                                      "ParticleStyle.Red": I(1), "ParticleStyle.Green": I(0.85),
                                      "ParticleStyle.Blue": I(0.5), "ParticleStyle.Glow": I(0.4),
                                      "Region": I("RectRgn"), "RectRgn.Width": I(1), "RectRgn.Height": I(1)}, (0, 60))
-    t["Render"] = tool("pRender", {"OutputMode": I("TwoD"), "UseFrameFormatSettings": I(1),
+    t["Render"] = tool("pRender", {"OutputMode": I("TwoD"), "UseFrameFormatSettings": I(0), "Width": IE("Orig.Input.OriginalWidth"), "Height": IE("Orig.Input.OriginalHeight"),
                                    "PreGenerateFrames": I(60), "AutomaticPreRoll": I(1),
                                    "Input": IS("Emissor")}, (110, 60))
     t["Brilho"] = tool("SoftGlow", {"Gain": I(2), "Threshold": I(0), "Input": IS("Render")}, (220, 60))
-    t["Junta"] = tool("Merge", {"Foreground": IS("Brilho"), "ApplyMode": I("Screen"), "PerformDepthMerge": I(0)}, (330, 0))
+    t["Junta"] = tool("Merge", {"Background": IS("Orig"), "Foreground": IS("Brilho"), "ApplyMode": I("Screen"),
+                                "PerformDepthMerge": I(0)}, (330, 0))
     t["Saida"] = fx_saida("Junta", None, None, in_dur=0, pos=(440, 0))
-    pubs = [pub("Emissor", "Number", "Quantidade", 30), pub("Emissor", "Velocity", "Velocidade", 0.25)]
-    return macro("PFX_Particulas", t, pubs, "Saida", main_input=("Junta", "Background"))
+    pubs = [pub("Emissor", "Number", "Quantidade", 6), pub("Emissor", "Velocity", "Velocidade", 0.25)]
+    return macro("PFX_Particulas", t, pubs, "Saida", main_input=("Orig", "Input"))

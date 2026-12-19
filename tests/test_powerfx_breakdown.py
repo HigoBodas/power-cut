@@ -76,3 +76,10 @@ def test_instalar_copia_texturas_para_pasta_propria(tmp_path):
     assert (tex / "poeira-1.png").is_file() and (tex / "poeira-2.png").is_file()
     pasta = edit / "Effects" / "POWER FX"
     assert (pasta / "PFX Poeira.setting").is_file() and not list(pasta.glob("*.png"))
+
+
+def test_geradores_seguem_resolucao_do_clipe():
+    for nome in ("PFX Poeira", "PFX Partículas"):
+        texto = registro.EFEITOS[nome]()
+        assert "Orig.Input.OriginalWidth" in texto and "Orig.Input.OriginalHeight" in texto, nome
+        assert not re.search(r"UseFrameFormatSettings = Input \{\s*Value = 1", texto), nome
