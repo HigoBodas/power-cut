@@ -576,14 +576,17 @@ def _montar_plano(req_id, params, timeline):
 
 
 SUFIXO_ACABAMENTO = " · Acabamento"
+SUFIXO_HIGHLIGHTS = " · Highlights"
 
 
 def _nome_base(nome):
-    """Nome da timeline original a partir de uma cópia de acabamento; None se não for cópia."""
-    if not nome or SUFIXO_ACABAMENTO not in nome:
+    """Nome da timeline original a partir de uma cópia (acabamento ou highlights); None se não for cópia."""
+    if not nome:
         return None
-    base = nome.split(SUFIXO_ACABAMENTO)[0]
-    return base or None
+    cortes = [nome.index(s) for s in (SUFIXO_ACABAMENTO, SUFIXO_HIGHLIGHTS) if s in nome]
+    if not cortes:
+        return None
+    return nome[:min(cortes)] or None
 
 
 def _achar_timeline(proj, nome):
@@ -651,6 +654,76 @@ def _handle_finishing_apply(req_id, params):
         _respond(req_id, error={"code": -1, "message": str(exc)})
 
 
+# ── Highlights de drone ──────────────────────────────────────────────
+
+def _params_drone(params):
+    """(duração alvo, segundos por cena); valores fora da lista voltam ao padrão (60, 4)."""
+    def pega(chave, validos, padrao):
+        try:
+            v = int(params.get(chave, padrao))
+        except (TypeError, ValueError):
+            return padrao
+        return v if v in validos else padrao
+    return pega("duration", (30, 60, 90), 60), pega("shot", (3, 4, 5), 4)
+
+
+def _planejar_drone(req_id, params, tl):
+    from hypecut import drone_highlights as dh
+    duration, shot = _params_drone(params)
+    clipes = dh.ler_clipes(tl)
+    if not clipes:
+        raise RuntimeError("A timeline não tem clipes de vídeo")
+    n_drone = sum(1 for c in clipes if c["drone"])
+    total = len(clipes)
+
+    def progresso(k, n, nome):
+        _progress(req_id, "drone", 0.7 * (k - 1) / max(n, 1), f"Analisando {nome} ({k}/{n})")
+
+    cenas = dh.planejar(clipes, duration, shot, progresso=progresso)
+    _progress(req_id, "drone", 0.7, "Análise pronta")
+    return cenas, {"clips": total, "drone_clips": n_drone, "scenes": len(cenas),
+                   "seconds": sum(c["dur_s"] for c in cenas)}
+
+
+def _handle_drone_plan(req_id, params):
+    try:
+        _, tl = _timeline_atual(params)
+        _, resumo = _planejar_drone(req_id, params, tl)
+        _respond(req_id, result={"timeline": tl.GetName(), **resumo})
+    except Exception as exc:
+        _respond(req_id, error={"code": -1, "message": str(exc)})
+
+
+def _handle_drone_apply(req_id, params):
+    from hypecut import drone_highlights as dh
+    from hypecut.finishing import applier
+    try:
+        proj, tl = _timeline_atual(params)
+        cenas, resumo = _planejar_drone(req_id, params, tl)
+        look = bool(params.get("look"))
+        if look:
+            from powerfx import instalar
+            instalar.instalar_luts()
+            try:
+                proj.RefreshLUTList()
+            except Exception:
+                pass
+        _progress(req_id, "drone", 0.75, "Criando a cópia da timeline...")
+        copia = applier.duplicate(tl, SUFIXO_HIGHLIGHTS)
+        proj.SetCurrentTimeline(copia)
+        _progress(req_id, "drone", 0.85, "Montando as cenas...")
+        criados = dh.montar(copia, proj.GetMediaPool(), cenas)
+        r = {"failed": [], "look": None}
+        if look:
+            _progress(req_id, "drone", 0.95, "Aplicando o look Cinema Frio...")
+            applier._aplicar_look(criados, dh.LOOK, "PowerCut", r)
+        _progress(req_id, "drone", 1.0, "Highlights prontos")
+        _respond(req_id, result={"timeline": tl.GetName(), "copy": copia.GetName(),
+                                 "look": r["look"], "failed": r["failed"], **resumo})
+    except Exception as exc:
+        _respond(req_id, error={"code": -1, "message": str(exc)})
+
+
 # ── Dispatch table ───────────────────────────────────────────────────
 METHODS = {
     "ping": _handle_ping,
@@ -665,6 +738,8 @@ METHODS = {
     "apply_media_organization": _handle_apply_media_organization,
     "finishing_plan": _handle_finishing_plan,
     "finishing_apply": _handle_finishing_apply,
+    "drone_plan": _handle_drone_plan,
+    "drone_apply": _handle_drone_apply,
 }
 
 

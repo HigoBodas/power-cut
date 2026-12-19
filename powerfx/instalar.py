@@ -93,6 +93,12 @@ def _copiar_assets(destino):
             shutil.copy2(os.path.join(origem, nome), os.path.join(destino, nome))
 
 
+def instalar_luts(luts: str = LUTS, luts_resolve: str = LUTS_RESOLVE):
+    """Só as LUTs (.cube), sem regravar transições/efeitos."""
+    _copiar_luts(luts)
+    _copiar_luts(luts_resolve, aviso=True)
+
+
 def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS,
              luts: str = LUTS, luts_resolve: str = LUTS_RESOLVE, texturas: str = None):
     for pasta in ("Transitions", "Effects", "Titles"):

@@ -144,3 +144,7 @@
 .finishing-actions { display: flex; gap: 10px; margin-bottom: 14px; }
 .finishing-actions .btn-secondary { width: auto; padding: 0 20px; }
 .finishing-result { margin-top: 12px; padding: 12px; border-radius: var(--radius-md); background: rgba(94,198,255,0.08); color: var(--text-primary); line-height: 1.5; }
+.drone-label { color: var(--text-secondary); margin: 16px 0 -8px; }
+.drone-check { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--text-primary); cursor: pointer; }
+.drone-check input { width: 16px; height: 16px; cursor: pointer; }
+.drone-check input:disabled { cursor: not-allowed; }

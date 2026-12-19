@@ -108,6 +108,17 @@ Estilos de acabamento:
 2. **Cinema Evento**: abre com Whip Pan e foco revelando, desfoque entre cenas, câmera na mão e o look PFX Cinema Frio (LUT) em todos os clipes.
 3. **FX Breakdown**: Stretch Wipe, Mosaico, One Frame na batida, Minimax, Bolinhas, Pixel Stretch, Ponto de Luz, Poeira e Partículas.
 
+## Highlights de drone
+
+Highlights de drone acha os melhores trechos dos clipes de drone (nome começando com `DJI`; sem drone, usa todos os clipes) e monta uma cópia da timeline, sem mexer na original.
+
+1. Abra a timeline no DaVinci e entre na tela **Highlights de drone**.
+2. Escolha a **Duração** (30, 60 ou 90 s) e o tamanho da **Cena** (3, 4 ou 5 s). Opcional: **Look Cinema Frio**.
+3. **Montar highlights** cria a cópia `<timeline> · Highlights`. Cada clipe é analisado (brilho, nitidez e estabilidade); trechos escuros ou tremidos ficam de fora, assim como os 3 s de decolagem e pouso.
+4. O vídeo fecha com um momento especial de 6 s (o maior pico de luz, como fogos; sem pico, o melhor trecho).
+
+A análise de timelines grandes leva alguns minutos; a prévia guarda as medidas, então montar logo depois é rápido.
+
 ## Testes
 
 ```bash

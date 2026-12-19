@@ -98,12 +98,12 @@
           <span class="task-badge badge-soon">Em breve</span>
         </div>
 
-        <div class="task-row disabled">
+        <div class="task-row" data-target="screen-drone">
           <div class="task-text">
             <h3 class="task-title">Highlights de drone</h3>
             <p class="task-desc">Seleciona os melhores momentos de filmagem aérea automaticamente</p>
           </div>
-          <span class="task-badge badge-soon">Em breve</span>
+          <span class="task-badge badge-new">Novo</span>
         </div>
       </div>
     </section>
@@ -415,6 +415,47 @@
       </div>
     </section>
 
+    <!-- =========== SCREEN 8: HIGHLIGHTS DE DRONE =========== -->
+    <section class="screen" id="screen-drone">
+      <div class="screen-scroll">
+        <div class="step-header">
+          <button class="back-button" data-target="screen-home">← Voltar</button>
+        </div>
+
+        <h2 class="screen-title">Highlights de drone</h2>
+        <p class="screen-subtitle">Acha os melhores trechos dos clipes de drone da timeline aberta e monta uma cópia. A original não é alterada.</p>
+
+        <p class="drone-label">Duração</p>
+        <div class="finishing-intensity" id="droneDuration">
+          <button class="seg" data-value="30">30 s</button>
+          <button class="seg active" data-value="60">60 s</button>
+          <button class="seg" data-value="90">90 s</button>
+        </div>
+
+        <p class="drone-label">Cena</p>
+        <div class="finishing-intensity" id="droneShot">
+          <button class="seg" data-value="3">3 s</button>
+          <button class="seg active" data-value="4">4 s</button>
+          <button class="seg" data-value="5">5 s</button>
+        </div>
+
+        <label class="drone-check">
+          <input type="checkbox" id="droneLook" />
+          <span>Look Cinema Frio</span>
+        </label>
+
+        <p class="finishing-preview" id="dronePreview">—</p>
+
+        <div class="finishing-actions">
+          <button class="btn-primary" id="droneApplyBtn">Montar highlights</button>
+        </div>
+
+        <div class="progress-bar"><div class="progress-fill" id="droneFill" style="width:0%"></div></div>
+        <p class="progress-status" id="droneStatus"></p>
+        <div class="finishing-result finishing-hidden" id="droneResult"></div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ============================================================= -->
@@ -428,5 +469,6 @@
   <script src="scripts/navigation.js"></script>
   <script src="scripts/interactions.js"></script>
   <script src="scripts/finishing.js"></script>
+  <script src="scripts/drone.js"></script>
 </body>
 </html>

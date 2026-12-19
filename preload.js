@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('powercut', {
   listBins: () => ipcRenderer.invoke('bridge:request', 'list_bins', {}),
   finishingPlan: (params) => ipcRenderer.invoke('bridge:request', 'finishing_plan', params),
   finishingApply: (params) => ipcRenderer.invoke('bridge:request', 'finishing_apply', params),
+  dronePlan: (params) => ipcRenderer.invoke('bridge:request', 'drone_plan', params),
+  droneApply: (params) => ipcRenderer.invoke('bridge:request', 'drone_apply', params),
   ping: () => ipcRenderer.invoke('bridge:request', 'ping', {}),
   previewMediaOrganization: () => ipcRenderer.invoke('bridge:request', 'preview_media_organization', {}),
   applyMediaOrganization: () => ipcRenderer.invoke('bridge:request', 'apply_media_organization', {}),
