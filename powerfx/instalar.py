@@ -1,4 +1,5 @@
 """Gera a biblioteca POWER FX e instala no DaVinci.  python3 -m powerfx.instalar [--so-gerar]"""
+import importlib
 import os
 import re
 import shutil
@@ -14,9 +15,17 @@ RESOLVE_EDIT = os.path.expanduser(
 COMPS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/Comps")
 
 
+OPCIONAIS = ("transicoes", "efeitos", "pop_rabisco")
+
+
 def _carregar_modulos():
     # importar registra os itens nos dicionários do registro
-    from powerfx import transicoes, efeitos, pop_rabisco  # noqa: F401
+    for nome in OPCIONAIS:
+        try:
+            importlib.import_module("powerfx." + nome)
+        except ModuleNotFoundError as e:
+            if e.name != "powerfx." + nome:  # erro de outro módulo: não engolir
+                raise
 
 
 def _nome_macro(texto):
@@ -24,10 +33,7 @@ def _nome_macro(texto):
 
 
 def gerar(saida: str = SAIDA):
-    try:
-        _carregar_modulos()
-    except ImportError:
-        pass  # Task 1: os módulos de itens ainda não existem
+    _carregar_modulos()  # módulos de itens ainda inexistentes são ignorados
     feitos = []
     grupos = (("Transitions", registro.TRANSICOES), ("Effects", registro.EFEITOS), ("Titles", registro.TITULOS))
     for pasta, grupo in grupos:
