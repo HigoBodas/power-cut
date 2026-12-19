@@ -579,11 +579,14 @@ SUFIXO_ACABAMENTO = " · Acabamento"
 SUFIXO_HIGHLIGHTS = " · Highlights"
 
 
-def _nome_base(nome):
-    """Nome da timeline original a partir de uma cópia (acabamento ou highlights); None se não for cópia."""
+SUFIXOS_DRONE = (SUFIXO_ACABAMENTO, SUFIXO_HIGHLIGHTS)
+
+
+def _nome_base(nome, sufixos=(SUFIXO_ACABAMENTO,)):
+    """Nome da timeline original a partir de uma cópia (só dos sufixos dados); None se não for cópia."""
     if not nome:
         return None
-    cortes = [nome.index(s) for s in (SUFIXO_ACABAMENTO, SUFIXO_HIGHLIGHTS) if s in nome]
+    cortes = [nome.index(s) for s in sufixos if s in nome]
     if not cortes:
         return None
     return nome[:min(cortes)] or None
@@ -597,7 +600,7 @@ def _achar_timeline(proj, nome):
     return None
 
 
-def _timeline_atual(params=None):
+def _timeline_atual(params=None, sufixos=(SUFIXO_ACABAMENTO,)):
     """Timeline original: `source` se vier; senão a atual, ou a base se a atual for uma cópia de acabamento."""
     from hypecut import resolve_connector as rc
     proj = rc.get_current_project(rc.get_resolve_app())
@@ -610,7 +613,7 @@ def _timeline_atual(params=None):
     tl = proj.GetCurrentTimeline()
     if tl is None:
         raise RuntimeError("Nenhuma timeline aberta no DaVinci")
-    base = _nome_base(tl.GetName())
+    base = _nome_base(tl.GetName(), sufixos)
     if base:
         original = _achar_timeline(proj, base)
         if original is not None:
@@ -679,15 +682,19 @@ def _planejar_drone(req_id, params, tl):
     def progresso(k, n, nome):
         _progress(req_id, "drone", 0.7 * (k - 1) / max(n, 1), f"Analisando {nome} ({k}/{n})")
 
-    cenas = dh.planejar(clipes, duration, shot, progresso=progresso)
+    avisos = []
+    cenas = dh.planejar(clipes, duration, shot, progresso=progresso, avisos=avisos)
     _progress(req_id, "drone", 0.7, "Análise pronta")
-    return cenas, {"clips": total, "drone_clips": n_drone, "scenes": len(cenas),
-                   "seconds": sum(c["dur_s"] for c in cenas)}
+    resumo = {"clips": total, "drone_clips": n_drone, "scenes": len(cenas),
+              "seconds": sum(c["dur_s"] for c in cenas)}
+    if avisos:
+        resumo["avisos"] = avisos
+    return cenas, resumo
 
 
 def _handle_drone_plan(req_id, params):
     try:
-        _, tl = _timeline_atual(params)
+        _, tl = _timeline_atual(params, SUFIXOS_DRONE)
         _, resumo = _planejar_drone(req_id, params, tl)
         _respond(req_id, result={"timeline": tl.GetName(), **resumo})
     except Exception as exc:
@@ -698,7 +705,7 @@ def _handle_drone_apply(req_id, params):
     from hypecut import drone_highlights as dh
     from hypecut.finishing import applier
     try:
-        proj, tl = _timeline_atual(params)
+        proj, tl = _timeline_atual(params, SUFIXOS_DRONE)
         cenas, resumo = _planejar_drone(req_id, params, tl)
         look = bool(params.get("look"))
         if look:
@@ -710,9 +717,23 @@ def _handle_drone_apply(req_id, params):
                 pass
         _progress(req_id, "drone", 0.75, "Criando a cópia da timeline...")
         copia = applier.duplicate(tl, SUFIXO_HIGHLIGHTS)
-        proj.SetCurrentTimeline(copia)
-        _progress(req_id, "drone", 0.85, "Montando as cenas...")
-        criados = dh.montar(copia, proj.GetMediaPool(), cenas)
+        pool = proj.GetMediaPool()
+        try:
+            ok = proj.SetCurrentTimeline(copia)
+            atual = proj.GetCurrentTimeline()
+            if not ok or atual is None or atual.GetName() != copia.GetName():
+                raise RuntimeError("Não consegui abrir a cópia; nada foi alterado na original.")
+            _progress(req_id, "drone", 0.85, "Montando as cenas...")
+            fps_tl = float(tl.GetSetting("timelineFrameRate") or 24)
+            criados = dh.montar(copia, pool, cenas, fps_tl)
+        except Exception as exc:
+            try:
+                pool.DeleteTimelines([copia])
+                apagou = " A cópia incompleta foi apagada."
+            except Exception:
+                apagou = f" Apague a cópia '{copia.GetName()}' à mão."
+            msg = str(exc)
+            raise RuntimeError(msg + ("" if msg.endswith("original.") else apagou))
         r = {"failed": [], "look": None}
         if look:
             _progress(req_id, "drone", 0.95, "Aplicando o look Cinema Frio...")

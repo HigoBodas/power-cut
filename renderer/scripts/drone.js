@@ -143,8 +143,7 @@
   ligarSeg('droneDuration', (v) => { duration = v; });
   ligarSeg('droneShot', (v) => { shot = v; });
 
-  $('droneLook').addEventListener('change', () => { if (!busy) atualizarPrevia(); });
-  $('droneApplyBtn').addEventListener('click', montar);
+    $('droneApplyBtn').addEventListener('click', montar);
 
   function resetTela() {
     source = null;

@@ -7,11 +7,23 @@ from hypecut import drone_highlights as dh
 from tests.test_drone_highlights import It, Tl
 
 
-def test_nome_base_reconhece_highlights():
-    assert bridge._nome_base("X · Highlights") == "X"
-    assert bridge._nome_base("X · Highlights 3") == "X"
-    assert bridge._nome_base("X · Acabamento") == "X"
-    assert bridge._nome_base("X") is None
+def test_nome_base_acabamento_nao_volta_de_highlights():
+    assert bridge._nome_base("X · Highlights") is None
+    assert bridge._nome_base("X · Acabamento 2") == "X"
+    suf = bridge.SUFIXOS_DRONE
+    assert bridge._nome_base("X · Highlights 3", suf) == "X"
+    assert bridge._nome_base("X · Acabamento", suf) == "X"
+    assert bridge._nome_base("X", suf) is None
+
+
+def test_acabamento_fica_na_copia_de_highlights(monkeypatch):
+    from hypecut import resolve_connector as rc
+    from tests.test_finishing_bridge import FakeProj
+    proj = FakeProj(["X", "X · Highlights"], "X · Highlights")
+    monkeypatch.setattr(rc, "get_resolve_app", lambda: None)
+    monkeypatch.setattr(rc, "get_current_project", lambda app: proj)
+    assert bridge._timeline_atual({})[1].nome == "X · Highlights"
+    assert bridge._timeline_atual({}, bridge.SUFIXOS_DRONE)[1].nome == "X"
 
 
 class TlBase(Tl):
@@ -21,7 +33,11 @@ class TlBase(Tl):
         super().__init__(faixas, nome)
         self.ocupados, self.duplicar_ok = set(ocupados), duplicar
         self.copia = None
-        self.tocada = []
+        self.apagados = []
+
+    def DeleteClips(self, itens, ripple):
+        self.apagados.append(list(itens))
+        return True
 
     def DuplicateTimeline(self, nome):
         if not self.duplicar_ok or nome in self.ocupados:
@@ -51,15 +67,21 @@ class Copia(Tl):
 
 
 class Pool:
-    def __init__(self, proj): self.proj, self.infos = proj, None
+    def __init__(self, proj): self.proj, self.infos, self.falha = proj, None, False
+
+    def DeleteTimelines(self, tls):
+        self.proj.apagadas += tls
+        return True
 
     def AppendToTimeline(self, infos):
         self.infos = infos
+        if self.falha:
+            return []
         itens = []
         for _ in infos:
             it = LookItem()
             itens.append(it)
-        self.proj.definida.faixas[0].extend(itens)
+        self.proj.atual.faixas[0].extend(itens)
         return itens
 
 
@@ -77,13 +99,20 @@ class Proj:
         self.tl, self.definida, self.pool = tl, None, None
         self.atual = tl
         self.luts_atualizadas = 0
+        self.troca_ok = True
+        self.apagadas = []
 
     def GetTimelineCount(self): return 1
     def GetTimelineByIndex(self, i): return self.tl
     def GetCurrentTimeline(self): return self.atual
-    def SetCurrentTimeline(self, t): self.definida = t
+    def SetCurrentTimeline(self, t):
+        self.definida = t
+        if self.troca_ok:
+            self.atual = t
+        return self.troca_ok
     def GetMediaPool(self):
-        self.pool = Pool(self)
+        if self.pool is None:
+            self.pool = Pool(self)
         return self.pool
     def RefreshLUTList(self): self.luts_atualizadas += 1
 
@@ -100,7 +129,7 @@ def _setup(monkeypatch, tl, proj):
     monkeypatch.setattr(instalar, "instalar_luts", lambda: luts.append(1))
     cena = {"clip_index": 0, "item": tl.faixas[0][0], "inicio_s": 5.0, "dur_s": 4, "nota": 3.0, "especial": False}
     cena2 = dict(cena, inicio_s=20.0, dur_s=6, especial=True)
-    monkeypatch.setattr(dh, "planejar", lambda clipes, d, s, progresso=None: (progresso and progresso(1, 1, "DJI_1")) or [cena, cena2])
+    monkeypatch.setattr(dh, "planejar", lambda clipes, d, s, progresso=None, avisos=None: (progresso and progresso(1, 1, "DJI_1")) or [cena, cena2])
     return respostas, progressos, luts
 
 
@@ -129,7 +158,7 @@ def test_drone_apply_monta_na_copia_e_original_intacta(monkeypatch):
     copia = tl.copia
     assert proj.definida is copia
     assert copia.apagados and copia.apagados[0][1] is False
-    assert tl.tocada == [] and len(tl.faixas[0]) == 1  # original intacta
+    assert tl.apagados == [] and len(tl.faixas[0]) == 1  # original intacta
     infos = proj.pool.infos
     assert infos[0]["startFrame"] == 60 + 150 and infos[0]["endFrame"] == 60 + 150 + 120 - 1
     assert infos[1]["startFrame"] == 60 + 600 and infos[1]["endFrame"] == 60 + 600 + 180 - 1
@@ -155,7 +184,7 @@ def test_drone_apply_erro_de_duplicacao_responde_um_erro(monkeypatch):
     bridge._handle_drone_apply(2, {})
     assert len(respostas) == 1 and "error" in respostas[0]
     assert "duplicar" in respostas[0]["error"]["message"]
-    assert tl.tocada == [] and len(tl.faixas[0]) == 1
+    assert tl.apagados == [] and len(tl.faixas[0]) == 1
 
 
 def test_drone_apply_parte_de_copia_aberta_usa_original(monkeypatch):
@@ -171,3 +200,41 @@ def test_drone_apply_parte_de_copia_aberta_usa_original(monkeypatch):
 def test_parametros_invalidos_viram_padrao():
     assert bridge._params_drone({"duration": 45, "shot": 9}) == (60, 4)
     assert bridge._params_drone({"duration": "90", "shot": "5"}) == (90, 5)
+
+
+def test_troca_de_timeline_falha_nao_toca_na_original(monkeypatch):
+    tl = _tl()
+    proj = Proj(tl)
+    proj.troca_ok = False
+    respostas, _, _ = _setup(monkeypatch, tl, proj)
+    bridge._handle_drone_apply(4, {})
+    assert len(respostas) == 1 and "error" in respostas[0]
+    assert "Não consegui abrir a cópia; nada foi alterado na original." in respostas[0]["error"]["message"]
+    assert proj.pool is None or proj.pool.infos is None
+    assert tl.apagados == [] and len(tl.faixas[0]) == 1 and tl.copia.apagados == []
+
+
+def test_falha_ao_montar_apaga_a_copia_orfa(monkeypatch):
+    tl = _tl()
+    proj = Proj(tl)
+    proj.GetMediaPool().falha = True
+    respostas, _, _ = _setup(monkeypatch, tl, proj)
+    bridge._handle_drone_apply(5, {})
+    assert len(respostas) == 1 and "error" in respostas[0]
+    assert proj.apagadas == [tl.copia]
+    assert "cópia" in respostas[0]["error"]["message"]
+    assert len(tl.faixas[0]) == 1
+
+
+def test_avisos_de_clipes_pulados_chegam_ao_resultado(monkeypatch):
+    tl = _tl()
+    proj = Proj(tl)
+    respostas, _, _ = _setup(monkeypatch, tl, proj)
+    cena = {"clip_index": 0, "item": tl.faixas[0][0], "inicio_s": 5.0, "dur_s": 4, "nota": 3.0, "especial": False}
+
+    def plan(clipes, d, s, progresso=None, avisos=None):
+        avisos.append("Não consegui ler DJI_9; pulei.")
+        return [cena]
+    monkeypatch.setattr(dh, "planejar", plan)
+    bridge._handle_drone_apply(6, {})
+    assert respostas[0]["result"]["avisos"] == ["Não consegui ler DJI_9; pulei."]

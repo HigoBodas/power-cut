@@ -12,6 +12,7 @@ import subprocess
 import cv2
 import numpy as np
 
+from hypecut import ferramentas
 from hypecut.scoring.base import is_drone_clip
 
 FPS_AMOSTRA = 4          # amostras por segundo
@@ -28,7 +29,7 @@ PICO_MIN = 25.0
 LOOK = "PFX Cinema Frio"
 
 _CACHE_MEDIDAS: dict = {}
-_CACHE_MAX = 64
+_CACHE_MAX = 2000
 
 
 # ── medição ──────────────────────────────────────────────────────────
@@ -51,9 +52,10 @@ def medir_frames(quadros) -> dict:
 
 def _dimensoes(caminho):
     """(largura, altura) já com a rotação aplicada, ou None."""
+    sonda = ferramentas.achar("ffprobe")  # ausente: erro claro, não "sem trechos"
     try:
         saida = subprocess.run(
-            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+            [sonda, "-v", "error", "-select_streams", "v:0", "-show_entries",
              "stream=width,height:stream_tags=rotate:stream_side_data=rotation", "-of", "json", caminho],
             capture_output=True, timeout=60).stdout
         s = json.loads(saida)["streams"][0]
@@ -77,11 +79,11 @@ def medir_clipe(caminho, ini_s, dur_s):
     w, h = dim
     k = LADO_MAIOR / max(w, h)
     W, H = max(2, int(round(w * k / 2)) * 2), max(2, int(round(h * k / 2)) * 2)
-    cmd = ["ffmpeg", "-v", "error", "-ss", f"{ini_s:.3f}", "-t", f"{dur_s:.3f}", "-i", caminho,
+    cmd = [ferramentas.achar("ffmpeg"), "-v", "error", "-ss", f"{ini_s:.3f}", "-t", f"{dur_s:.3f}", "-i", caminho,
            "-vf", f"fps={FPS_AMOSTRA},scale={W}:{H}", "-f", "rawvideo", "-pix_fmt", "gray", "-"]
     try:
-        raw = subprocess.run(cmd, capture_output=True).stdout
-    except Exception:
+        raw = subprocess.run(cmd, capture_output=True, timeout=max(60, int(4 * dur_s))).stdout
+    except Exception:  # inclui TimeoutExpired: o clipe é pulado
         return None
     n = len(raw) // (W * H)
     if n < 2:
@@ -97,7 +99,7 @@ def janelas(m) -> list:
     b, s, dx, dy = m["brilho"], m["nitidez"], m["dx"], m["dy"]
     vel = np.hypot(dx, dy)
     saida = []
-    for i in range(PULO, len(b) - JANELA - PULO, PASSO):
+    for i in range(PULO, len(b) - JANELA - PULO + 1, PASSO):
         w = slice(i, i + JANELA)
         bm = float(b[w].mean())
         v = vel[w]
@@ -149,6 +151,10 @@ def ler_clipes(timeline, so_drone=True) -> list:
     """Itens de vídeo de todas as faixas, na ordem da timeline. Com clipes de drone usa só eles."""
     brutos = []
     try:
+        fps_tl = float(timeline.GetSetting("timelineFrameRate") or 0) or 24.0
+    except Exception:
+        fps_tl = 24.0
+    try:
         n_faixas = int(timeline.GetTrackCount("video") or 1)
     except Exception:
         n_faixas = 1
@@ -168,7 +174,7 @@ def ler_clipes(timeline, so_drone=True) -> list:
             nome = item.GetName() or os.path.basename(caminho)
             brutos.append((item.GetStart(), t, {
                 "item": item, "nome": nome, "caminho": caminho,
-                "ini_s": item.GetLeftOffset() / fps, "dur_s": item.GetDuration() / fps,
+                "ini_s": item.GetLeftOffset() / fps, "dur_s": item.GetDuration() / fps_tl,
                 "drone": is_drone_clip(nome) or is_drone_clip(os.path.basename(caminho))}))
     brutos.sort(key=lambda t: (t[0], t[1]))
     clipes = [b[2] for b in brutos]
@@ -176,18 +182,27 @@ def ler_clipes(timeline, so_drone=True) -> list:
     return drones if (so_drone and drones) else clipes
 
 
-def planejar(clipes: list, duration: int, shot: int, progresso=None) -> list:
+def planejar(clipes: list, duration: int, shot: int, progresso=None, avisos=None) -> list:
     """Mede (com cache por arquivo+trecho), pontua e escolhe as cenas."""
     js = {}
     for k, c in enumerate(clipes, start=1):
         if progresso:
             progresso(k, len(clipes), c["nome"])
-        chave = (c["caminho"], round(c["ini_s"], 2), round(c["dur_s"], 2))
-        if chave not in _CACHE_MEDIDAS:
-            if len(_CACHE_MEDIDAS) >= _CACHE_MAX:
-                _CACHE_MEDIDAS.pop(next(iter(_CACHE_MEDIDAS)))
-            _CACHE_MEDIDAS[chave] = medir_clipe(c["caminho"], c["ini_s"], c["dur_s"]) if c["caminho"] else None
-        m = _CACHE_MEDIDAS[chave]
+        try:
+            mtime = os.path.getmtime(c["caminho"])
+        except OSError:
+            mtime = None
+        chave = (c["caminho"], mtime, round(c["ini_s"], 2), round(c["dur_s"], 2))
+        m = _CACHE_MEDIDAS.get(chave)
+        if m is None:
+            m = medir_clipe(c["caminho"], c["ini_s"], c["dur_s"]) if c["caminho"] else None
+            if m is None:  # falha não é guardada: pode ter sido passageira
+                if avisos is not None:
+                    avisos.append(f"Não consegui ler {c['nome']}; pulei esse clipe.")
+            else:
+                if len(_CACHE_MEDIDAS) >= _CACHE_MAX:
+                    _CACHE_MEDIDAS.pop(next(iter(_CACHE_MEDIDAS)))
+                _CACHE_MEDIDAS[chave] = m
         js[k - 1] = janelas(m) if m is not None else []
     return escolher_cenas(js, clipes, duration, shot)
 
@@ -211,22 +226,25 @@ def limpar_copia(copia):
         raise RuntimeError("O DaVinci não conseguiu limpar a cópia da timeline")
 
 
-def infos_de_cenas(cenas) -> list:
+def infos_de_cenas(cenas, fps_timeline) -> list:
+    """Quadros do CLIPE; nunca passa do trecho usado (duração da timeline convertida ao fps do clipe)."""
     infos = []
     for c in cenas:
         item = c["item"]
         mpi = item.GetMediaPoolItem()
         fps = float(mpi.GetClipProperty("FPS") or 30)
-        ini = int(item.GetLeftOffset()) + int(round(c["inicio_s"] * fps))
-        infos.append({"mediaPoolItem": mpi, "startFrame": ini,
-                      "endFrame": ini + int(round(c["dur_s"] * fps)) - 1, "mediaType": 1})
+        left = int(item.GetLeftOffset())
+        ultimo = left + int(round(item.GetDuration() / fps_timeline * fps)) - 1
+        ini = min(left + int(round(c["inicio_s"] * fps)), ultimo)
+        fim = min(ini + int(round(c["dur_s"] * fps)) - 1, ultimo)
+        infos.append({"mediaPoolItem": mpi, "startFrame": ini, "endFrame": fim, "mediaType": 1})
     return infos
 
 
-def montar(copia, pool, cenas) -> list:
+def montar(copia, pool, cenas, fps_timeline) -> list:
     """Esvazia a cópia e põe as cenas na ordem. Devolve os itens criados."""
     limpar_copia(copia)
-    criados = pool.AppendToTimeline(infos_de_cenas(cenas))
+    criados = pool.AppendToTimeline(infos_de_cenas(cenas, fps_timeline))
     if not criados:
         raise RuntimeError("O DaVinci não aceitou os clipes na cópia da timeline")
     return list(criados)

@@ -141,8 +141,10 @@ class It:
 
 
 class Tl:
-    def __init__(self, faixas, nome="drone"):
-        self.faixas, self.nome = faixas, nome
+    def __init__(self, faixas, nome="drone", fps="30"):
+        self.faixas, self.nome, self.fps = faixas, nome, fps
+
+    def GetSetting(self, k): return self.fps
 
     def GetName(self): return self.nome
     def GetTrackCount(self, k): return len(self.faixas) if k == "video" else 0
@@ -158,6 +160,30 @@ def test_ler_clipes_ordem_trecho_e_filtro_drone():
     assert [c["nome"] for c in drones] == ["DJI_2", "DJI_1"]
     c = drones[1]
     assert c["ini_s"] == pytest.approx(2.0) and c["dur_s"] == pytest.approx(10.0) and c["caminho"] == "/x/DJI_1.MP4"
+
+
+@pytest.mark.parametrize("fps_clipe", ["23.976", "59.94"])
+def test_duracao_usa_fps_da_timeline_e_inicio_o_do_clipe(fps_clipe):
+    fc = float(fps_clipe)
+    tl = Tl([[It("DJI_1", "/x/a.MP4", 0, left=int(fc * 10), dur=300, fps=fps_clipe)]], fps="29.97")
+    c = dh.ler_clipes(tl)[0]
+    assert c["dur_s"] == pytest.approx(300 / 29.97)      # 10,01 s, não 300/fc
+    assert c["ini_s"] == pytest.approx(int(fc * 10) / fc)
+    cena = {"item": c["item"], "inicio_s": 5.0, "dur_s": 4, "especial": False}
+    info = dh.infos_de_cenas([cena], 29.97)[0]
+    usado = round(300 / 29.97 * fc)
+    assert info["startFrame"] == int(fc * 10) + round(5.0 * fc)
+    assert info["endFrame"] == info["startFrame"] + round(4 * fc) - 1
+    assert info["endFrame"] <= int(fc * 10) + usado - 1
+    # cena que passaria do trecho usado é cortada no limite
+    longa = dict(cena, inicio_s=9.0, dur_s=6)
+    assert dh.infos_de_cenas([longa], 29.97)[0]["endFrame"] <= int(fc * 10) + usado - 1
+
+
+def test_janelas_inclui_ultima_posicao_valida():
+    # 28 amostras: início 12 é o único que cabe (12+16 = 28 <= 28-12? não); com 40: 12 + 16 + 12 = 40 cabe
+    assert [j["inicio_s"] for j in dh.janelas(_med(40))] == [3.0]
+    assert dh.janelas(_med(39)) == []
 
 
 def test_ler_clipes_sem_drone_usa_todos():
@@ -191,3 +217,102 @@ def test_planejar_pula_clipe_que_falha(monkeypatch):
     cenas = dh.planejar(clipes, 30, 4)
     assert {c["clip_index"] for c in cenas} == {1}
     dh._CACHE_MEDIDAS.clear()
+
+
+# ── ferramentas, timeouts, cache ────────────────────────────────────
+
+def test_achar_ferramenta_ausente_da_erro_em_portugues(monkeypatch):
+    from hypecut import ferramentas
+    monkeypatch.setattr(ferramentas.shutil, "which", lambda n: None)
+    monkeypatch.setattr(ferramentas.os.path, "isfile", lambda p: False)
+    with pytest.raises(RuntimeError, match="ffmpeg não encontrado — instale com brew install ffmpeg"):
+        ferramentas.achar("ffmpeg")
+
+
+def test_achar_usa_pastas_conhecidas(monkeypatch):
+    from hypecut import ferramentas
+    monkeypatch.setattr(ferramentas.shutil, "which", lambda n: None)
+    monkeypatch.setattr(ferramentas.os.path, "isfile", lambda p: p == "/opt/homebrew/bin/ffprobe")
+    monkeypatch.setattr(ferramentas.os, "access", lambda p, m: True)
+    assert ferramentas.achar("ffprobe") == "/opt/homebrew/bin/ffprobe"
+
+
+def test_ffmpeg_ausente_aparece_como_erro_e_nao_como_sem_trechos(monkeypatch):
+    dh._CACHE_MEDIDAS.clear()
+    def sem(nome):
+        raise RuntimeError("ffmpeg não encontrado — instale com brew install ffmpeg")
+    monkeypatch.setattr(dh.ferramentas, "achar", sem)
+    clipes = [{"item": 0, "nome": "a", "caminho": "/x/a.mp4", "ini_s": 0, "dur_s": 60}]
+    with pytest.raises(RuntimeError, match="ffmpeg não encontrado"):
+        dh.planejar(clipes, 30, 4)
+    dh._CACHE_MEDIDAS.clear()
+
+
+def test_falha_nao_entra_no_cache_e_vira_aviso(monkeypatch):
+    dh._CACHE_MEDIDAS.clear()
+    chamadas = []
+    monkeypatch.setattr(dh, "medir_clipe", lambda c, i, d: chamadas.append(c) or (None if c == "ruim" else _med(int(d * 4))))
+    clipes = [{"item": 0, "nome": "A", "caminho": "ruim", "ini_s": 0, "dur_s": 60},
+              {"item": 1, "nome": "B", "caminho": "bom", "ini_s": 0, "dur_s": 60}]
+    avisos = []
+    dh.planejar(clipes, 30, 4, avisos=avisos)
+    assert any("A" in a for a in avisos) and len(avisos) == 1
+    dh.planejar(clipes, 30, 4)
+    assert chamadas.count("ruim") == 2  # falha não foi guardada
+    dh._CACHE_MEDIDAS.clear()
+
+
+def test_timeout_pula_o_clipe(monkeypatch):
+    import subprocess
+    monkeypatch.setattr(dh, "_dimensoes", lambda c: (320, 180))
+    monkeypatch.setattr(dh.ferramentas, "achar", lambda n: n)
+    vistos = {}
+
+    def lento(cmd, **k):
+        vistos["timeout"] = k.get("timeout")
+        raise subprocess.TimeoutExpired(cmd, k.get("timeout"))
+    monkeypatch.setattr(dh.subprocess, "run", lento)
+    assert dh.medir_clipe("/x/a.mp4", 0, 100) is None
+    assert vistos["timeout"] == 400  # max(60, 4 * dur)
+    assert dh.medir_clipe("/x/a.mp4", 0, 5) is None and vistos["timeout"] == 60
+
+
+def test_cache_inclui_mtime(monkeypatch, tmp_path):
+    dh._CACHE_MEDIDAS.clear()
+    f = tmp_path / "a.mp4"
+    f.write_bytes(b"x")
+    n = []
+    monkeypatch.setattr(dh, "medir_clipe", lambda c, i, d: n.append(1) or _med(int(d * 4)))
+    cl = [{"item": 0, "nome": "a", "caminho": str(f), "ini_s": 0, "dur_s": 60}]
+    dh.planejar(cl, 30, 4)
+    dh.planejar(cl, 30, 4)
+    assert len(n) == 1
+    import os
+    os.utime(f, (1, 1))
+    dh.planejar(cl, 30, 4)
+    assert len(n) == 2
+    assert dh._CACHE_MAX >= 2000
+    dh._CACHE_MEDIDAS.clear()
+
+
+# ── medição real (só com ffmpeg) ────────────────────────────────────
+
+import shutil
+import subprocess as _sp
+
+_tem_ffmpeg = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+
+
+@pytest.mark.skipif(not _tem_ffmpeg, reason="sem ffmpeg")
+def test_medir_clipe_real_com_e_sem_rotacao(tmp_path):
+    base = tmp_path / "t.mp4"
+    _sp.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=25:duration=3",
+             "-pix_fmt", "yuv420p", str(base)], check=True)
+    assert dh._dimensoes(str(base)) == (320, 180)
+    m = dh.medir_clipe(str(base), 0, 3)
+    assert m is not None and 10 <= len(m["brilho"]) <= 13 and m["brilho"].mean() > 10
+    rot = tmp_path / "r.mp4"
+    _sp.run(["ffmpeg", "-v", "error", "-i", str(base), "-c", "copy", "-metadata:s:v", "rotate=90", str(rot)], check=True)
+    dim = dh._dimensoes(str(rot))
+    assert dim in ((180, 320), (320, 180))  # depende de o ffprobe expor a rotação
+    assert dh.medir_clipe(str(rot), 0, 3) is not None
