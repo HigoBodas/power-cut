@@ -8,7 +8,7 @@ from hypecut.finishing.planner import Action, Clip
 def test_resumo_do_plano():
     acoes = [Action("transition", 0, "PFX Spin", 8), Action("effect", 1, "PFX Tremor"), Action("effect", 2, "PFX Tremor")]
     r = bridge._resumo_plano(acoes)
-    assert r == {"transitions": 1, "effects": 2, "by_name": {"PFX Spin": 1, "PFX Tremor": 2}}
+    assert r == {"transitions": 1, "effects": 2, "look": None, "by_name": {"PFX Spin": 1, "PFX Tremor": 2}}
 
 
 def test_beats_para_frames():
@@ -105,3 +105,22 @@ def test_timeline_atual_source_e_erro(monkeypatch):
     with pytest.raises(RuntimeError, match="Timeline 'Z' não encontrada"):
         bridge._timeline_atual({"source": "Z"})
     assert bridge._timeline_atual({})[1].nome == "Y"
+
+
+def test_resumo_inclui_look_sem_contar_como_efeito():
+    acoes = [Action("effect", 1, "PFX Tremor"), Action("look", -1, "PFX Cinema Frio")]
+    r = bridge._resumo_plano(acoes)
+    assert r["look"] == "PFX Cinema Frio" and r["effects"] == 1
+
+
+def test_montar_plano_repassa_estilo(monkeypatch):
+    from hypecut.finishing import applier, planner
+    visto = {}
+    monkeypatch.setattr(applier, "read_clips", lambda tl: ([Clip(0, 0, 48)], [None]))
+    monkeypatch.setattr(bridge, "_medir_energias", lambda *a: [0.5])
+    monkeypatch.setattr(planner, "plan", lambda *a, **k: visto.update(a=a, k=k) or [])
+    tl = SimpleNamespace(GetSetting=lambda k: "24")
+    bridge._montar_plano(1, {"style": "cinema"}, tl)
+    assert "cinema" in visto["a"] or visto["k"].get("style") == "cinema"
+    bridge._montar_plano(1, {}, tl)
+    assert "viral" in visto["a"] or visto["k"].get("style") == "viral"

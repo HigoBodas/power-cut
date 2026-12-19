@@ -127,3 +127,16 @@ def test_estilo_desconhecido():
     import pytest
     with pytest.raises(ValueError):
         plan(_clips(3), FPS, style="xyz")
+
+
+def test_estilos_so_usam_itens_registrados():
+    import os
+    from hypecut.finishing import planner
+    from powerfx import registro, cinema, breakdown, transicoes, efeitos  # noqa: F401 (registram)
+    for nome, cfg in planner.ESTILOS.items():
+        assert set(cfg["transicoes"]) <= set(registro.TRANSICOES), nome
+        assert set(cfg["impacto"]) <= set(registro.EFEITOS), nome
+        assert set(cfg["calmo"]) <= set(registro.EFEITOS), nome
+        if cfg["look"]:
+            raiz = os.path.dirname(os.path.dirname(os.path.abspath(registro.__file__)))
+            assert os.path.isfile(os.path.join(raiz, "powerfx", "lut", cfg["look"] + ".cube")), nome

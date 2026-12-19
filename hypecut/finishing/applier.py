@@ -46,10 +46,37 @@ def _transicao(item, acao):
     return "reserva" if item.AddTransition(nativa) is not None else "falhou"
 
 
-def apply(timeline_copy, actions, comps_dir):
+def _aplicar_look(itens, nome, lut_prefix, r):
+    """SetLUT só aceita LUTs dentro da pasta de LUTs do Resolve: caminho relativo a ela."""
+    caminho = f"{lut_prefix}/{nome}.cube"
+    ok = 0
+    falhou = False
+    for item in itens:
+        try:
+            if item.SetLUT(1, caminho):
+                ok += 1
+                continue
+        except Exception:
+            pass
+        falhou = True
+    if falhou:
+        r["failed"].append(f"{nome} (look)")
+    if ok:
+        r["look"] = nome
+
+
+def apply(timeline_copy, actions, comps_dir, lut_prefix="PowerCut"):
     _, itens = read_clips(timeline_copy)
-    r = {"transitions": 0, "effects": 0, "fallbacks": 0, "failed": [], "by_name": Counter()}
+    r = {"transitions": 0, "effects": 0, "fallbacks": 0, "failed": [], "by_name": Counter(), "look": None}
     for acao in actions:
+        if acao.kind == "look":
+            _aplicar_look(itens, acao.name, lut_prefix, r)
+    for acao in actions:
+        if acao.kind == "look":
+            continue
+        if acao.clip_index < 0:
+            r["failed"].append(f"{acao.name} (índice inválido)")
+            continue
         if acao.clip_index >= len(itens):
             continue
         item = itens[acao.clip_index]

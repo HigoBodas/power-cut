@@ -487,7 +487,8 @@ def _resumo_plano(acoes):
     return {
         "transitions": sum(a.kind == "transition" for a in acoes),
         "effects": sum(a.kind == "effect" for a in acoes),
-        "by_name": dict(Counter(a.name for a in acoes)),
+        "look": next((a.name for a in acoes if a.kind == "look"), None),
+        "by_name": dict(Counter(a.name for a in acoes if a.kind != "look")),
     }
 
 
@@ -528,7 +529,8 @@ def _montar_plano(req_id, params, timeline):
     if params.get("music_path"):
         from hypecut.beat_detection import detect_beats
         beats = _beats_para_frames(detect_beats(params["music_path"]), fps)
-    acoes = planner.plan(clips, fps, params.get("intensity", "viral"), beats, int(params.get("seed", 0)))
+    acoes = planner.plan(clips, fps, params.get("intensity", "viral"), beats, int(params.get("seed", 0)),
+                         style=params.get("style", "viral"))
     return clips, acoes
 
 
@@ -591,6 +593,10 @@ def _handle_finishing_apply(req_id, params):
         instalar.instalar()
         clips, acoes = _montar_plano(req_id, params, tl)
         _progress(req_id, "finishing", 0.7, "Criando a cópia da timeline...")
+        try:
+            proj.RefreshLUTList()
+        except Exception:
+            pass
         copia = applier.duplicate(tl)
         proj.SetCurrentTimeline(copia)
         _progress(req_id, "finishing", 0.8, "Aplicando transições e efeitos...")

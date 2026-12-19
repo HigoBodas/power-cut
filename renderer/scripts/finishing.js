@@ -4,6 +4,7 @@
   if (!$('screen-finishing') || !window.powercut) return;
 
   let intensity = 'viral';
+  let style = 'viral';
   let musicPath = null;
   let seed = Math.floor(Math.random() * 100000);
   let busy = false;
@@ -14,7 +15,7 @@
   const show = (el, on) => el.classList.toggle('finishing-hidden', !on);
 
   const params = () => {
-    const p = { intensity, seed };
+    const p = { intensity, style, seed };
     if (source) p.source = source;
     if (musicPath) p.music_path = musicPath;
     return p;
@@ -33,7 +34,7 @@
     $('finishingMusicClear').disabled = on;
     const back = document.querySelector('#screen-finishing .back-button[data-target]');
     if (back) back.disabled = on;
-    document.querySelectorAll('#finishingIntensity .seg').forEach((b) => { b.disabled = on; });
+    document.querySelectorAll('#finishingIntensity .seg, #finishingStyle .seg').forEach((b) => { b.disabled = on; });
   }
 
   function stopProgress() {
@@ -55,7 +56,8 @@
   function resumoTexto(r) {
     const nomes = Object.entries(r.by_name || {})
       .map(([n, q]) => `${n.replace(/^PFX /, '')} ×${q}`).join(' · ');
-    return `${r.transitions} transições e ${r.effects} efeitos${nomes ? ' — ' + nomes : ''}`;
+    const look = r.look ? ` + look ${String(r.look).replace(/^PFX /, '')}` : '';
+    return `${r.transitions} transições e ${r.effects} efeitos${nomes ? ' — ' + nomes : ''}${look}`;
   }
 
   function showError(e) {
@@ -139,6 +141,15 @@
     document.querySelectorAll('#finishingIntensity .seg').forEach((x) => x.classList.remove('active'));
     b.classList.add('active');
     intensity = b.dataset.value;
+    show($('finishingAgainBtn'), false);
+    atualizarPrevia();
+  }));
+
+  document.querySelectorAll('#finishingStyle .seg').forEach((b) => b.addEventListener('click', () => {
+    if (busy) return;
+    document.querySelectorAll('#finishingStyle .seg').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    style = b.dataset.value;
     show($('finishingAgainBtn'), false);
     atualizarPrevia();
   }));

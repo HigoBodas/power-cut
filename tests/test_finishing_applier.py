@@ -26,6 +26,10 @@ class Item:
         self.transicoes.append(opts)
         return object()
 
+    def SetLUT(self, node, path):
+        self.lut = path
+        return True
+
     def ImportFusionComp(self, path):
         if not self.aceita_comp:
             return None
@@ -119,3 +123,36 @@ def test_apply_conta_e_usa_reserva(tmp_path):
     assert a.transicoes[0]["category"] == "simple"
     assert r["effects"] == 1 and r["failed"] == ["PFX Tremor (clipe 3)"]
     assert r["by_name"]["PFX Zoom Punch"] == 1
+
+
+def test_look_aplica_lut_relativo_so_em_video():
+    itens = [Item(0, 48), Transicao(40, 56), Item(48, 96)]
+    r = applier.apply(Timeline(itens), [Action("look", -1, "PFX Cinema Frio")], "/nada")
+    assert r["look"] == "PFX Cinema Frio" and r["failed"] == []
+    assert itens[0].lut == "PowerCut/PFX Cinema Frio.cube" == itens[2].lut
+    assert not hasattr(itens[1], "lut")
+    assert itens[0].comps == []  # -1 nunca vira clipe
+
+
+def test_look_falha_vai_para_failed():
+    itens = [Item(0, 48), Item(48, 96)]
+    itens[0].SetLUT = lambda n, p: False
+
+    def boom(n, p):
+        raise RuntimeError("x")
+    itens[1].SetLUT = boom
+    r = applier.apply(Timeline(itens), [Action("look", -1, "PFX Cinema Frio")], "/nada")
+    assert r["look"] is None and r["failed"] == ["PFX Cinema Frio (look)"]
+
+
+def test_look_parcial_aplica_e_nao_marca_falha_total():
+    itens = [Item(0, 48), Item(48, 96)]
+    itens[0].SetLUT = lambda n, p: False
+    r = applier.apply(Timeline(itens), [Action("look", -1, "PFX Cinema Frio")], "/nada")
+    assert r["look"] == "PFX Cinema Frio" and r["failed"] == ["PFX Cinema Frio (look)"]
+
+
+def test_sem_look_chave_presente_e_indice_negativo_ignorado(tmp_path):
+    itens = [Item(0, 48)]
+    r = applier.apply(Timeline(itens), [Action("effect", -1, "PFX Tremor")], str(tmp_path))
+    assert r["look"] is None and r["effects"] == 0 and itens[0].comps == []
