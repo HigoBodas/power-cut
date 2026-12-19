@@ -85,6 +85,7 @@
       if (token !== previewToken) return;
       if (!source) source = r.timeline;
       $('finishingPreview').textContent = `"${r.timeline}": ${r.clips} clipes → ${resumoTexto(r)}`;
+      if (r.avisos && r.avisos.length) $('finishingStatus').textContent = r.avisos.join(' ');
     } catch (e) {
       console.error('Finishing plan failed:', e);
       $('finishingPreview').textContent = '—';
@@ -106,6 +107,8 @@
     listenProgress((t) => { $('finishingStatus').textContent = t; });
     try {
       const r = await window.powercut.finishingApply(params());
+      if (!source) source = r.timeline;
+      $('finishingPreview').textContent = `"${r.timeline}": ${resumoTexto(r)}`;
       const res = $('finishingResult');
       res.replaceChildren();
       const linha = (txt, negrito) => {
@@ -122,6 +125,7 @@
       };
       linha(resumoTexto(r), r.copy);
       if (r.fallbacks) linha(`${r.fallbacks} transições usaram a versão nativa do DaVinci.`);
+      if (r.avisos && r.avisos.length) linha(r.avisos.join(' '));
       if (r.failed && r.failed.length) linha(`Não aplicados: ${r.failed.join(', ')}`);
       show(res, true);
       show($('finishingAgainBtn'), true);

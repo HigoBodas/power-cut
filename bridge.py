@@ -518,20 +518,61 @@ def _medir_energias(req_id, clips, itens, fps):
     return brutas
 
 
+# Energia bruta não depende de estilo/intensidade/seed/música: guarda entre prévias e aplicações.
+_CACHE_ENERGIA: dict = {}
+_CACHE_ENERGIA_MAX = 16
+
+
+def _chave_energia(timeline, clips, itens):
+    try:
+        ident = timeline.GetUniqueId()
+    except Exception:
+        ident = None
+    if not ident:
+        try:
+            ident = timeline.GetName()
+        except Exception:
+            ident = None
+    partes = []
+    for c, item in zip(clips, itens):
+        try:
+            mpi = item.GetMediaPoolItem()
+            props = (mpi.GetClipProperty() or {}) if mpi else {}
+            midia = props.get("File Path", "") if isinstance(props, dict) else ""
+            if not midia and mpi:
+                midia = mpi.GetName()
+        except Exception:
+            midia = ""
+        partes.append((c.start, c.end, midia))
+    return (ident, tuple(partes)) if ident else None
+
+
 def _montar_plano(req_id, params, timeline):
     from hypecut.finishing import applier, planner, energy
     fps = float(timeline.GetSetting("timelineFrameRate") or 24)
     clips, itens = applier.read_clips(timeline)
-    brutas = _medir_energias(req_id, clips, itens, fps)
+    chave = _chave_energia(timeline, clips, itens)
+    brutas = _CACHE_ENERGIA.get(chave) if chave else None
+    if brutas is None:
+        brutas = _medir_energias(req_id, clips, itens, fps)
+        if chave:
+            if len(_CACHE_ENERGIA) >= _CACHE_ENERGIA_MAX:
+                _CACHE_ENERGIA.pop(next(iter(_CACHE_ENERGIA)))
+            _CACHE_ENERGIA[chave] = list(brutas)
     for c, e in zip(clips, energy.normalize(brutas)):
         c.energy = e
-    beats = []
+    beats = None
+    avisos = []
     if params.get("music_path"):
-        from hypecut.beat_detection import detect_beats
-        beats = _beats_para_frames(detect_beats(params["music_path"]), fps)
+        try:
+            from hypecut.beat_detection import detect_beats
+            beats = _beats_para_frames(detect_beats(params["music_path"]), fps)
+        except Exception:
+            beats = None
+            avisos.append("Não deu para ler as batidas da música; segui sem elas.")
     acoes = planner.plan(clips, fps, params.get("intensity", "viral"), beats, int(params.get("seed", 0)),
                          style=params.get("style", "viral"))
-    return clips, acoes
+    return clips, acoes, avisos
 
 
 SUFIXO_ACABAMENTO = " · Acabamento"
@@ -577,8 +618,9 @@ def _timeline_atual(params=None):
 def _handle_finishing_plan(req_id, params):
     try:
         _, tl = _timeline_atual(params)
-        clips, acoes = _montar_plano(req_id, params, tl)
-        _respond(req_id, result={"timeline": tl.GetName(), "clips": len(clips), **_resumo_plano(acoes)})
+        clips, acoes, avisos = _montar_plano(req_id, params, tl)
+        extra = {"avisos": avisos} if avisos else {}
+        _respond(req_id, result={"timeline": tl.GetName(), "clips": len(clips), **_resumo_plano(acoes), **extra})
     except Exception as exc:
         _respond(req_id, error={"code": -1, "message": str(exc)})
 
@@ -591,7 +633,7 @@ def _handle_finishing_apply(req_id, params):
         _progress(req_id, "finishing", 0.02, "Instalando a biblioteca POWER FX...")
         instalar.gerar()
         instalar.instalar()
-        clips, acoes = _montar_plano(req_id, params, tl)
+        clips, acoes, avisos = _montar_plano(req_id, params, tl)
         _progress(req_id, "finishing", 0.7, "Criando a cópia da timeline...")
         try:
             proj.RefreshLUTList()
@@ -602,8 +644,9 @@ def _handle_finishing_apply(req_id, params):
         _progress(req_id, "finishing", 0.8, "Aplicando transições e efeitos...")
         resumo = applier.apply(copia, acoes, instalar.COMPS)
         _progress(req_id, "finishing", 1.0, "Acabamento pronto")
+        extra = {"avisos": avisos} if avisos else {}
         _respond(req_id, result={"timeline": tl.GetName(), "copy": copia.GetName(),
-                                 "seed": int(params.get("seed", 0)), **resumo})
+                                 "seed": int(params.get("seed", 0)), **resumo, **extra})
     except Exception as exc:
         _respond(req_id, error={"code": -1, "message": str(exc)})
 

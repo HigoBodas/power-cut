@@ -140,3 +140,15 @@ def test_estilos_so_usam_itens_registrados():
         if cfg["look"]:
             raiz = os.path.dirname(os.path.dirname(os.path.abspath(registro.__file__)))
             assert os.path.isfile(os.path.join(raiz, "powerfx", "lut", cfg["look"] + ".cube")), nome
+
+
+def test_sem_transicao_em_vao_entre_clipes():
+    clips = [Clip(0, 0, 48), Clip(1, 60, 108), Clip(2, 108, 156)]  # vão entre 0 e 1
+    acoes = _trans(plan(clips, 24, "insano", seed=1))
+    assert all(a.clip_index != 0 for a in acoes)
+    assert any(a.clip_index == 1 for a in acoes)
+
+
+def test_cinema_nao_forca_whip_em_vao():
+    clips = [Clip(0, 0, 48), Clip(1, 60, 108)]
+    assert _trans(plan(clips, 24, "viral", style="cinema")) == []

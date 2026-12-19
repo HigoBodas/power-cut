@@ -46,12 +46,25 @@ def _transicao(item, acao):
     return "reserva" if item.AddTransition(nativa) is not None else "falhou"
 
 
+def _grade_local(item):
+    """True só se a versão de cor atual é local (versionType 0). Qualquer dúvida = inseguro."""
+    try:
+        v = item.GetCurrentVersion()
+        return isinstance(v, dict) and v.get("versionType") == 0
+    except Exception:
+        return False
+
+
 def _aplicar_look(itens, nome, lut_prefix, r):
     """SetLUT só aceita LUTs dentro da pasta de LUTs do Resolve: caminho relativo a ela."""
     caminho = f"{lut_prefix}/{nome}.cube"
     ok = 0
     falhou = False
+    remota = False
     for item in itens:
+        if not _grade_local(item):
+            remota = True  # grade remota é compartilhada entre timelines: mexeria na original
+            continue
         try:
             if item.SetLUT(1, caminho):
                 ok += 1
@@ -59,6 +72,8 @@ def _aplicar_look(itens, nome, lut_prefix, r):
         except Exception:
             pass
         falhou = True
+    if remota:
+        r["failed"].append(f"{nome} (look: grade remota)")
     if falhou:
         r["failed"].append(f"{nome} (look)")
     if ok:

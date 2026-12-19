@@ -124,3 +124,147 @@ def test_montar_plano_repassa_estilo(monkeypatch):
     assert "cinema" in visto["a"] or visto["k"].get("style") == "cinema"
     bridge._montar_plano(1, {}, tl)
     assert "viral" in visto["a"] or visto["k"].get("style") == "viral"
+
+
+# ── cache de energia, avisos de batida, apply ───────────────────────
+
+class CItem:
+    def __init__(self, caminho):
+        self.mpi = FakeMpi(caminho)
+        self.comps, self.trans = [], []
+
+    def GetMediaPoolItem(self):
+        return self.mpi
+
+    def GetLeftOffset(self):
+        return 0
+
+    def GetStart(self):
+        return self.s
+
+    def GetEnd(self):
+        return self.e
+
+    def GetType(self):
+        return "video"
+
+
+def _tl_com_itens(nome, trechos, uid="uid-1"):
+    itens = []
+    for (s, e, caminho) in trechos:
+        it = CItem(caminho)
+        it.s, it.e = s, e
+        itens.append(it)
+    return SimpleNamespace(
+        GetSetting=lambda k: "24", GetStartFrame=lambda: 0, GetName=lambda: nome,
+        GetUniqueId=lambda: uid, GetItemListInTrack=lambda kind, idx: itens, itens=itens)
+
+
+def test_energia_em_cache_na_segunda_montagem(monkeypatch):
+    bridge._CACHE_ENERGIA.clear()
+    chamadas = []
+    monkeypatch.setattr(bridge, "_medir_energias", lambda *a: chamadas.append(1) or [0.5, 0.7])
+    tl = _tl_com_itens("X", [(0, 48, "a.mp4"), (48, 96, "b.mp4")])
+    bridge._montar_plano(1, {"seed": 1}, tl)
+    bridge._montar_plano(1, {"seed": 2, "style": "cinema", "intensity": "insano"}, tl)
+    assert len(chamadas) == 1
+    tl2 = _tl_com_itens("X", [(0, 48, "a.mp4"), (48, 100, "b.mp4")])  # lista de clipes mudou
+    bridge._montar_plano(1, {}, tl2)
+    assert len(chamadas) == 2
+    tl3 = _tl_com_itens("X", [(0, 48, "a.mp4"), (48, 96, "c.mp4")])  # outra mídia
+    bridge._montar_plano(1, {}, tl3)
+    assert len(chamadas) == 3
+    bridge._CACHE_ENERGIA.clear()
+
+
+def test_falha_nas_batidas_segue_sem_elas_com_aviso(monkeypatch):
+    bridge._CACHE_ENERGIA.clear()
+    monkeypatch.setattr(bridge, "_medir_energias", lambda *a: [0.5, 0.5])
+    import hypecut.beat_detection as bd
+
+    def boom(p):
+        raise RuntimeError("sem ffmpeg")
+    monkeypatch.setattr(bd, "detect_beats", boom)
+    tl = _tl_com_itens("X", [(0, 48, "a.mp4"), (48, 96, "b.mp4")])
+    clips, acoes, avisos = bridge._montar_plano(1, {"music_path": "m.mp3"}, tl)
+    assert avisos == ["Não deu para ler as batidas da música; segui sem elas."]
+    assert len(clips) == 2
+    bridge._CACHE_ENERGIA.clear()
+    assert bridge._montar_plano(1, {}, tl)[2] == []
+    bridge._CACHE_ENERGIA.clear()
+
+
+class ApplyTl:
+    def __init__(self, nome, duplicar=True):
+        self.nome, self.duplicar = nome, duplicar
+        self.itens_tocados = []
+        self.copia = None
+
+    def GetName(self):
+        return self.nome
+
+    def DuplicateTimeline(self, nome):
+        if not self.duplicar:
+            return None
+        self.copia = ApplyTl(nome)
+        return self.copia
+
+
+def _apply_setup(monkeypatch, tl, proj):
+    from hypecut.finishing import applier
+    from powerfx import instalar
+    _fake_resolve(monkeypatch, proj)
+    respostas = []
+    monkeypatch.setattr(bridge, "_respond", lambda rid, **k: respostas.append(k))
+    monkeypatch.setattr(bridge, "_progress", lambda *a, **k: None)
+    monkeypatch.setattr(instalar, "gerar", lambda *a, **k: None)
+    monkeypatch.setattr(instalar, "instalar", lambda *a, **k: None)
+    monkeypatch.setattr(bridge, "_montar_plano", lambda *a: ([Clip(0, 0, 48)], [Action("effect", 0, "PFX Tremor")], []))
+    return applier, respostas
+
+
+class ApplyProj(FakeProj):
+    def __init__(self, tl):
+        self.tls = [tl]
+        self.atual = tl.nome
+        self.definida = None
+
+    def GetCurrentTimeline(self):
+        return self.tls[0]
+
+    def SetCurrentTimeline(self, t):
+        self.definida = t
+
+    def RefreshLUTList(self):
+        pass
+
+
+def test_apply_recebe_a_copia_e_responde_uma_vez(monkeypatch):
+    tl = ApplyTl("X")
+    proj = ApplyProj(tl)
+    applier, respostas = _apply_setup(monkeypatch, tl, proj)
+    visto = {}
+
+    def falso_apply(copia, acoes, comps, *a, **k):
+        visto["alvo"] = copia
+        return {"transitions": 0, "effects": 1, "fallbacks": 0, "failed": [], "by_name": {"PFX Tremor": 1}, "look": None}
+    monkeypatch.setattr(applier, "apply", falso_apply)
+    bridge._handle_finishing_apply(7, {"seed": 3})
+    assert visto["alvo"] is tl.copia and visto["alvo"] is not tl
+    assert proj.definida is tl.copia
+    assert tl.itens_tocados == [] and tl.nome == "X"
+    assert len(respostas) == 1 and "error" not in respostas[0]
+    r = respostas[0]["result"]
+    assert r["timeline"] == "X" and r["copy"] == "X · Acabamento" and r["seed"] == 3
+
+
+def test_apply_erro_ao_duplicar_responde_um_unico_erro(monkeypatch):
+    tl = ApplyTl("X", duplicar=False)
+    proj = ApplyProj(tl)
+    applier, respostas = _apply_setup(monkeypatch, tl, proj)
+    chamado = []
+    monkeypatch.setattr(applier, "apply", lambda *a, **k: chamado.append(1))
+    bridge._handle_finishing_apply(8, {})
+    assert chamado == []
+    assert len(respostas) == 1 and respostas[0]["error"]["code"] == -1
+    assert "duplicar" in respostas[0]["error"]["message"]

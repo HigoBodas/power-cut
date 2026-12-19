@@ -62,7 +62,8 @@ def plan(clips: list[Clip], fps: float, intensity: str = "viral", beats: list[in
 
     # ── transições ─────────────────────────────────────────────
     forcada = False
-    if style == "cinema" and len(clips) >= 2 and clips[0].length >= minimo and clips[1].length >= minimo:
+    if style == "cinema" and len(clips) >= 2 and clips[0].length >= minimo and clips[1].length >= minimo \
+            and clips[0].end == clips[1].start:
         dur0 = min(int(round(DURACAO_PADRAO_S * fps)), int(0.4 * min(clips[0].length, clips[1].length)))
         acoes.append(Action("transition", clips[0].index, "PFX Whip Pan", dur0))
         forcada = True
@@ -71,6 +72,8 @@ def plan(clips: list[Clip], fps: float, intensity: str = "viral", beats: list[in
         if forcada and a.index == clips[0].index:
             continue
         if a.length < minimo or b.length < minimo:
+            continue
+        if a.end != b.start:  # vão entre os clipes: não é um corte
             continue
         prioridade = (1 if _na_batida(a.end, beats) else 0, rng.random())
         candidatos.append((prioridade, a, b))

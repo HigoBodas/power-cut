@@ -26,6 +26,11 @@ class Item:
         self.transicoes.append(opts)
         return object()
 
+    versao = {"versionType": 0}
+
+    def GetCurrentVersion(self):
+        return self.versao
+
     def SetLUT(self, node, path):
         self.lut = path
         return True
@@ -156,3 +161,26 @@ def test_sem_look_chave_presente_e_indice_negativo_ignorado(tmp_path):
     itens = [Item(0, 48)]
     r = applier.apply(Timeline(itens), [Action("effect", -1, "PFX Tremor")], str(tmp_path))
     assert r["look"] is None and r["effects"] == 0 and itens[0].comps == []
+
+
+def test_look_pula_grade_remota_e_avisa_uma_vez():
+    itens = [Item(0, 48), Item(48, 96), Item(96, 120)]
+    itens[0].versao = {"versionType": 1}
+    itens[1].versao = {"versionType": 1}
+    r = applier.apply(Timeline(itens), [Action("look", -1, "PFX Cinema Frio")], "/nada")
+    assert not hasattr(itens[0], "lut") and not hasattr(itens[1], "lut")
+    assert itens[2].lut == "PowerCut/PFX Cinema Frio.cube"
+    assert r["failed"] == ["PFX Cinema Frio (look: grade remota)"]
+    assert r["look"] == "PFX Cinema Frio"
+
+
+def test_look_versao_inesperada_ou_erro_e_inseguro():
+    itens = [Item(0, 48), Item(48, 96)]
+    itens[0].versao = None
+
+    def boom():
+        raise RuntimeError("x")
+    itens[1].GetCurrentVersion = boom
+    r = applier.apply(Timeline(itens), [Action("look", -1, "PFX Cinema Frio")], "/nada")
+    assert not hasattr(itens[0], "lut") and not hasattr(itens[1], "lut")
+    assert r["look"] is None and r["failed"] == ["PFX Cinema Frio (look: grade remota)"]

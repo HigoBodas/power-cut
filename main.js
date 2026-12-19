@@ -69,6 +69,11 @@ function createPythonProcess() {
   pythonProcess.on('close', (code) => {
     console.log(`Python process exited with code ${code}`);
     pythonProcess = null;
+    // Ninguém mais vai responder: libera toda a UI que ficou esperando.
+    for (const [, req] of pendingRequests) {
+      req.reject(new Error('O motor do Power Cut parou. Feche e abra o app de novo.'));
+    }
+    pendingRequests.clear();
   });
 }
 
