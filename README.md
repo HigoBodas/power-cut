@@ -98,7 +98,7 @@ Acabamento põe transições, efeitos de câmera e títulos Pop Rabisco na timel
 
 1. Instale a biblioteca uma vez com `python3 -m powerfx.instalar` (o app também instala sozinho antes de aplicar).
 2. Abra a tela **Acabamento** na home do app e veja a prévia com as contagens.
-3. Escolha a intensidade: **Sutil**, **Viral** ou **Insano**. Opcional: marque **Casar com a música**.
+3. Escolha a intensidade: **Sutil**, **Viral** ou **Insano**. Opcional: clique em **Casar com a música** e escolha o arquivo da música.
 4. **Aplicar acabamento** cria a cópia `<timeline> · Acabamento`; a timeline original fica intacta.
 5. **Gerar outra** cria outra cópia da original com outro plano, para comparar.
 
