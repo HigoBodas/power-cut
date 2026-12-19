@@ -28,11 +28,9 @@ def fx_saida(src, extra_user=None, extra_inputs=None, in_dur=10, out_dur=0, pos=
     return tool("Transform", d, pos, user=u)
 
 
-
 PIVOT = "Point(Xf.Pivot.X, Xf.Pivot.Y)"
 
 
-# ------------------------------------------------------------------ 1. zoom punch
 @efeito("PFX Zoom Punch")
 def zoom_punch():
     """Zoom rápido com sobressalto (1 -> 1.3, passa um pouco e assenta) e rastro radial."""
@@ -60,8 +58,6 @@ def zoom_punch():
     return macro("PFX_ZoomPunch", t, pubs, "Saida", main_input=("Xf", "Input"))
 
 
-# ------------------------------------------------------------------ 2. zoom lento
-
 @efeito("PFX Push-In Lento")
 def zoom_lento():
     """Aproximação lenta e contínua durante o clipe todo (ou afastamento, se o final < inicial)."""
@@ -87,8 +83,6 @@ def zoom_lento():
     return macro("PFX_ZoomLento", t, pubs, "Saida", main_input=("Xf", "Input"))
 
 
-# ------------------------------------------------------------------ 3. zoom out reveal
-
 @efeito("PFX Tremor")
 def tremor():
     """Tremor de câmera que começa forte e morre (impacto de palavra ou batida)."""
@@ -113,7 +107,6 @@ def tremor():
     return macro("PFX_Tremor", t, pubs, "Saida", main_input=("Shake", "Input"))
 
 
-# ------------------------------------------------------------------ 6. flash
 @efeito("PFX Flash Exposição")
 def flash():
     """Estoura a luz na entrada e/ou na saída do clipe (transição dos vídeos de carro)."""
@@ -187,11 +180,13 @@ def card_polaroid():
     k = prog("Saida.Start", "Saida.InDur")
     t = O()
     t["Foto"] = tool("Transform", {"Size": IE("Saida.Escala"), "Edges": I(0)}, (0, 0))
-    t["Moldura"] = tool("RectangleMask", {"Width": IE("Saida.Escala+0.03"), "Height": IE("Saida.Escala*1.777*0.5625+0.05*1.777"),
-                                          "Center": I((0.5, 0.485)), "CornerRadius": I(0.02)}, (0, 60))
+    # Moldura: fundo branco do tamanho do quadro, escalado; segue a proporção de qualquer timeline.
     t["Branco"] = tool("Background", {"TopLeftRed": I(1), "TopLeftGreen": I(1), "TopLeftBlue": I(1), "TopLeftAlpha": I(1),
-                                      "UseFrameFormatSettings": I(1), "EffectMask": IS("Moldura", "Mask")}, (110, 60))
-    t["Sombra"] = tool("DropShadow", {"ShadowOffset": I((0.51, 0.49)), "Softness": I(25), "Alpha": I(0.45), "Input": IS("Branco")}, (220, 60))
+                                      "UseFrameFormatSettings": I(1)}, (0, 60))
+    t["Moldura"] = tool("Transform", {"Size": IE("Saida.Escala+0.05"), "Center": I((0.5, 0.485)),
+                                      "Input": IS("Branco")}, (110, 60))
+    t["Sombra"] = tool("Shadow", {"ShadowOffset": I((0.505, 0.49)), "Softness": I(0.03), "Alpha": I(0.45),
+                                  "Input": IS("Moldura")}, (220, 60))
     t["Cartao"] = tool("Merge", {"Background": IS("Sombra"), "Foreground": IS("Foto"), "PerformDepthMerge": I(0)}, (220, 0))
     t["Fundo"] = tool("Background", {"TopLeftRed": IE("Saida.FR"), "TopLeftGreen": IE("Saida.FG"), "TopLeftBlue": IE("Saida.FB"),
                                      "TopLeftAlpha": I(1), "UseFrameFormatSettings": I(1)}, (330, 60))

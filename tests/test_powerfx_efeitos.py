@@ -39,3 +39,14 @@ def test_converte_em_comp_ligando_mediain_na_entrada_principal():
         assert m, nome
         fim = comp._fim_bloco(saida, m.end() - 1)
         assert f'{entrada} = Input {{ SourceOp = "MediaIn1"' in saida[m.start():fim], nome
+
+
+def test_so_ferramentas_fusion_conhecidas():
+    from powerfx import transicoes  # noqa: F401
+    permitidas = {"Transform", "CameraShake", "DirectionalBlur", "BrightnessContrast", "SoftGlow", "Custom",
+                  "Background", "Merge", "Shadow", "Dissolve", "MacroOperator", "GroupOperator"}
+    for nome in TODOS:
+        texto = registro.EFEITOS[nome]()
+        ids = set(re.findall(r"^\s*\w+ = ([A-Z]\w+) \{", texto, re.M))
+        ids -= {"Input", "InstanceInput", "InstanceOutput", "OperatorInfo", "GroupInfo"}
+        assert ids <= permitidas, (nome, ids - permitidas)
