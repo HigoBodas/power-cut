@@ -316,3 +316,39 @@ def test_medir_clipe_real_com_e_sem_rotacao(tmp_path):
     dim = dh._dimensoes(str(rot))
     assert dim in ((180, 320), (320, 180))  # depende de o ffprobe expor a rotação
     assert dh.medir_clipe(str(rot), 0, 3) is not None
+
+
+# ── rodada 2: variedade e final sem estourar ────────────────────────
+
+def test_variedade_uma_janela_por_clipe_antes_da_segunda():
+    js = {i: [_jan(t, 3.0 + i * 0.01 - t * 0.001) for t in (3, 12, 21)] for i in range(7)}
+    # clipe 6 vira o final (pico), sobram 6 clipes para 6 cenas
+    js[6] = [_jan(30, 1.0, pico=50.0)]
+    cenas = dh.escolher_cenas(js, _clipes(7), duration=6 + 6 * 4, shot=4)
+    regulares = [c for c in cenas if not c["especial"]]
+    assert len(regulares) == 6
+    assert sorted(c["clip_index"] for c in regulares) == [0, 1, 2, 3, 4, 5]
+
+
+def test_segunda_rodada_so_depois_da_primeira_e_max_3():
+    js = {0: [_jan(t, 4.0 - t * 0.01) for t in (3, 12, 21, 30, 39)], 1: [_jan(3, 1.0)]}
+    cenas = dh.escolher_cenas(js, _clipes(2), duration=60, shot=4)
+    assert sum(1 for c in cenas if c["clip_index"] == 0 and not c["especial"]) <= 3
+
+
+def test_final_ignora_janela_estourada():
+    def j(ini, pico, mx):
+        return dict(_jan(ini, 2.0, pico), brilho_max=mx)
+    # forma dos dados reais do DJI_0271: pico / máximo por janela
+    js = {0: [j(50, 50, 81), j(60, 88, 116), j(64, 90, 120), j(66, 135, 164), j(72, 173, 205), _jan(5, 3.0)]}
+    cenas = dh.escolher_cenas(js, _clipes(1), 30, 4)
+    ult = cenas[-1]
+    assert ult["especial"] and ult["inicio_s"] == 64  # maior pico entre os que não estouram (≤ 140)
+    assert dh.BRILHO_MAX_ESPECIAL == 140 and dh.PICO_MIN == 25
+
+
+def test_janelas_traz_brilho_max():
+    b = np.full(120, 40.0)
+    b[50] = 90.0
+    j = dh.janelas({"brilho": b, "nitidez": np.full(120, 500.0), "dx": np.full(120, 1.0), "dy": np.zeros(120)})
+    assert max(x["brilho_max"] for x in j) == 90.0

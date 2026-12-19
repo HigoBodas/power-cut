@@ -26,6 +26,7 @@ MAX_POR_CLIPE = 3
 DISTANCIA_MIN_S = 8.0
 ESPECIAL_S = 6
 PICO_MIN = 25.0
+BRILHO_MAX_ESPECIAL = 140.0  # acima disso o quadro estoura (branco chapado)
 LOOK = "PFX Cinema Frio"
 
 _CACHE_MEDIDAS: dict = {}
@@ -111,7 +112,8 @@ def janelas(m) -> list:
         nota = (min(bm, 70) / 70 + min(sm / 400, 1) + 1.5 * (1 - min(tremor / 1.5, 1)) + 0.8 * min(vm, 2) / 2)
         pico = float(b[w].max() - np.median(b[w]))
         saida.append({"inicio_s": i / FPS_AMOSTRA, "brilho": bm, "nitidez": sm, "vel": vm,
-                      "tremor": tremor, "nota": float(nota), "pico": pico})
+                      "tremor": tremor, "nota": float(nota), "pico": pico,
+                      "brilho_max": float(b[w].max())})
     return saida
 
 
@@ -122,22 +124,32 @@ def escolher_cenas(js_por_clipe: dict, clipes: list, duration: int, shot: int) -
     todas = [(ci, j) for ci, js in js_por_clipe.items() for j in js]
     if not todas:
         raise RuntimeError("Não encontrei trechos bons nos clipes (muito escuros, tremidos ou curtos).")
-    # Final: maior pico de luz (fogos/flash) se passar de PICO_MIN, senão a melhor nota.
-    ci_e, j_e = max(todas, key=lambda t: t[1]["pico"])
-    if j_e["pico"] < PICO_MIN:
-        ci_e, j_e = max(todas, key=lambda t: t[1]["nota"])
+    # Final: maior pico de luz (fogos/flash) entre as janelas que não estouram; sem nenhuma, a melhor nota.
+    boas = [t for t in todas if t[1]["pico"] >= PICO_MIN and t[1].get("brilho_max", 0.0) <= BRILHO_MAX_ESPECIAL]
+    ci_e, j_e = max(boas, key=lambda t: t[1]["pico"]) if boas else max(todas, key=lambda t: t[1]["nota"])
     escolhidas = [(ci_e, j_e)]
     por_clipe = {ci_e: 1}
     n_regulares = max(0, int(round((duration - ESPECIAL_S) / shot)))
-    for ci, j in sorted(todas, key=lambda t: t[1]["nota"], reverse=True):
-        if len(escolhidas) - 1 >= n_regulares:
-            break
-        if por_clipe.get(ci, 0) >= MAX_POR_CLIPE:
-            continue
-        if any(ci == c2 and abs(j["inicio_s"] - j2["inicio_s"]) < DISTANCIA_MIN_S for c2, j2 in escolhidas):
-            continue
-        escolhidas.append((ci, j))
-        por_clipe[ci] = por_clipe.get(ci, 0) + 1
+    ordenadas = {ci: sorted(js, key=lambda j: j["nota"], reverse=True) for ci, js in js_por_clipe.items()}
+
+    def livre(ci, j):
+        return (j is not j_e and por_clipe.get(ci, 0) < MAX_POR_CLIPE and
+                not any(ci == c2 and abs(j["inicio_s"] - j2["inicio_s"]) < DISTANCIA_MIN_S for c2, j2 in escolhidas))
+
+    # Em rodadas: 1ª = melhor janela de cada clipe, 2ª = a segunda melhor, 3ª = a terceira (variedade).
+    for _ in range(MAX_POR_CLIPE):
+        candidatos = []
+        for ci, js in ordenadas.items():
+            j = next((j for j in js if livre(ci, j)), None)
+            if j is not None:
+                candidatos.append((j["nota"], ci))
+        for _, ci in sorted(candidatos, reverse=True):
+            if len(escolhidas) - 1 >= n_regulares:
+                break
+            j = next((j for j in ordenadas[ci] if livre(ci, j)), None)
+            if j is not None:
+                escolhidas.append((ci, j))
+                por_clipe[ci] = por_clipe.get(ci, 0) + 1
     corpo = sorted(escolhidas[1:], key=lambda t: (t[0], t[1]["inicio_s"]))
     ordem = corpo + [escolhidas[0]]
     return [{"clip_index": ci, "item": clipes[ci]["item"], "inicio_s": j["inicio_s"],
