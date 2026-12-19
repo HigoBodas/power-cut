@@ -88,7 +88,13 @@ def ensure_preview_bin(project, bin_name: str = "HypeCut · Prévias"):
     return media_pool.AddSubFolder(media_pool.GetRootFolder(), bin_name)
 
 
+def safe_timeline_name(name: str) -> str:
+    """O Resolve recusa barra no nome da timeline (DuplicateTimeline/SetName falham)."""
+    return name.replace("/", "-").replace("\\", "-")
+
+
 def duplicate_timeline(timeline, new_name: str):
+    new_name = safe_timeline_name(new_name)
     duplicate = timeline.DuplicateTimeline(new_name)
     if duplicate is None:
         raise ResolveConnectionError(f"Falha ao duplicar a timeline para '{new_name}'.")
@@ -147,7 +153,7 @@ def apply_transitions_best_effort(timeline, transition_name: str = "Cross Dissol
 
 
 def rename_timeline(timeline, new_name: str) -> None:
-    timeline.SetName(new_name)
+    timeline.SetName(safe_timeline_name(new_name))
 
 
 def delete_timeline(project, timeline) -> None:

@@ -264,3 +264,24 @@ def test_apply_transitions_best_effort_skips_items_without_the_method():
     applied = rc.apply_transitions_best_effort(timeline)
 
     assert applied == 0
+
+
+def test_safe_timeline_name_troca_barra():
+    # O Resolve recusa "/" em nome de timeline (DuplicateTimeline devolve None).
+    from hypecut.resolve_connector import safe_timeline_name
+    assert safe_timeline_name("HypeCut · Opção 3 — Close/Rosto (25pts)") == "HypeCut · Opção 3 — Close-Rosto (25pts)"
+    assert safe_timeline_name("a\\b") == "a-b"
+    assert safe_timeline_name("Sem barra") == "Sem barra"
+
+
+def test_duplicate_timeline_usa_nome_seguro():
+    from hypecut.resolve_connector import duplicate_timeline
+
+    class FakeTl:
+        def DuplicateTimeline(self, name):
+            self.pedido = name
+            return None if "/" in name else object()
+
+    tl = FakeTl()
+    assert duplicate_timeline(tl, "Opção 3 — Close/Rosto") is not None
+    assert tl.pedido == "Opção 3 — Close-Rosto"
