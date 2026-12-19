@@ -1806,3 +1806,453 @@ git push
 - Cobertura da spec: botão e cópia (T8–T10), intensidades (T6, T10), Gerar outra/semente (T6, T10), biblioteca 6+6 (T3, T4), Pop Rabisco 6 técnicas (T4 Card Polaroid + T5), regras do planejador (T6), energia (T7), música/batida (T9), reservas (T2, T8), instalação automática (T9), erros e resumo (T8–T10), testes e validação visual (T2–T5, T11).
 - Nomes conferidos entre tarefas: `PFX *` iguais em `transicoes.NOMES`, `efeitos.CAMERA`, `planner.TRANSICOES/IMPACTO/CALMO` e `applier.NATIVE_FALLBACK`.
 - Pontos que dependem do Resolve real estão marcados com a conferência visual e com a decisão da Task 2.
+
+---
+
+## Addendum: pacotes Cinema Evento e FX Breakdown (Tasks 12–16)
+
+Implementam o addendum da spec. Rodam **depois** da Task 11. Mesmas Global Constraints.
+
+### Task 12: Pacote Cinema Evento
+
+**Files:**
+- Create: `powerfx/cinema.py`, `tests/test_powerfx_cinema.py`
+- Modify: `powerfx/instalar.py` (`_carregar_modulos` importa `cinema` e `breakdown`; copiar `powerfx/lut/*.cube` para `~/Library/Application Support/PowerCut/POWER FX/LUT/`)
+
+**Interfaces:**
+- Produces: `registro.TRANSICOES["PFX Desfoque Rack"]`, `registro.EFEITOS["PFX Foco Revelação"]`, `registro.EFEITOS["PFX Câmera na Mão"]`, `registro.TITULOS["PFX Grão e Vinheta"]`; arquivo `powerfx/lut/PFX Cinema Frio.cube`; constante `instalar.LUTS` (pasta instalada).
+
+- [ ] **Step 1: Teste que falha**
+
+```python
+from powerfx import registro, cinema  # noqa: F401
+
+
+def test_cinema_registrado():
+    assert "PFX Desfoque Rack" in registro.TRANSICOES
+    assert {"PFX Foco Revelação", "PFX Câmera na Mão"} <= set(registro.EFEITOS)
+    assert "PFX Grão e Vinheta" in registro.TITULOS
+
+
+def test_desfoque_rack_tem_duas_entradas():
+    texto = registro.TRANSICOES["PFX Desfoque Rack"]()
+    assert "MainInput2 = InstanceInput" in texto and texto.count("{") == texto.count("}")
+```
+
+- [ ] **Step 2: Ver falhar**, depois **implementar `powerfx/cinema.py`**
+
+```python
+"""Cinema Evento: desfoque de lente, foco que revela, câmera na mão, grão e vinheta."""
+from powerfx.hmlua import O, I, IE, IS, tool, uc_number, macro, pub, prog, e_out_cubic
+from powerfx.registro import transicao, efeito, titulo, p_transicao, pico
+from powerfx.transicoes import _grupo, _ctrl, P_SAI, P_ENTRA
+from powerfx.efeitos import fx_saida
+
+P = p_transicao()
+
+
+@transicao("PFX Desfoque Rack")
+def desfoque_rack():
+    """Sai desfocando com leve zoom e brilho, entra focando (rack focus)."""
+    t = O()
+    _ctrl(t, 1.0)
+    t["SaiBlur"] = tool("Blur", {"XBlurSize": IE(f"40*Ctrl.Forca*pow({P_SAI},2)")}, (0, 0))
+    t["SaiXf"] = tool("Transform", {"Size": IE(f"1+0.06*{P_SAI}"), "Edges": I(3), "Input": IS("SaiBlur")}, (110, 0))
+    t["EntraBlur"] = tool("Blur", {"XBlurSize": IE(f"40*Ctrl.Forca*pow(1-{P_ENTRA},2)")}, (0, 40))
+    t["EntraXf"] = tool("Transform", {"Size": IE(f"1.06-0.06*{P_ENTRA}"), "Edges": I(3), "Input": IS("EntraBlur")}, (110, 40))
+    t["Troca"] = tool("Dissolve", {"Mix": IE(f"min(max(({P}-0.4)/0.2,0),1)"),
+                                   "Background": IS("SaiXf"), "Foreground": IS("EntraXf")}, (220, 20))
+    t["Halo"] = tool("SoftGlow", {"Gain": IE(f"1.2*Ctrl.Forca*{pico(P)}"), "Threshold": I(0.6), "Input": IS("Troca")}, (330, 20))
+    return _grupo("PFX_DesfoqueRack", t, "Halo", ("SaiBlur", "Input"), ("EntraBlur", "Input"),
+                  [pub("Ctrl", "Forca", "Força", 1.0)])
+
+
+@efeito("PFX Foco Revelação")
+def foco_revelacao():
+    """Começa desfocado e um pouco mais perto, e entra em foco (abertura de cena)."""
+    k = prog("Saida.Start", "Saida.InDur")
+    t = O()
+    t["Xf"] = tool("Transform", {"Size": IE(f"1+0.1*(1-{e_out_cubic(k)})"), "Edges": I(3)}, (0, 0))
+    t["Desfoque"] = tool("Blur", {"XBlurSize": IE(f"Saida.Blur0*(1-{e_out_cubic(k)})"), "Input": IS("Xf")}, (110, 0))
+    t["Saida"] = fx_saida("Desfoque", {"Blur0": uc_number("Desfoque inicial", 35, 0, 100)}, {"Blur0": I(35)},
+                          in_dur=20, pos=(220, 0))
+    pubs = [pub("Saida", "Blur0", "Desfoque inicial", 35), pub("Saida", "InDur", "Duração (frames)", 20),
+            pub("Saida", "Start", "Início (frame)", 0)]
+    return macro("PFX_FocoRevelacao", t, pubs, "Saida", main_input=("Xf", "Input"))
+
+
+@efeito("PFX Câmera na Mão")
+def camera_na_mao():
+    """Deriva suave e contínua, como câmera no ombro (para planos parados)."""
+    t = O()
+    t["Shake"] = tool("CameraShake", {
+        "XDeviation": IE("0.15*Saida.Forca"), "YDeviation": IE("0.12*Saida.Forca"),
+        "RotationDeviation": IE("0.05*Saida.Forca"), "Speed": I(0.12), "OverallStrength": IE("Saida.Forca"),
+        "Edges": I(3),
+    }, (0, 0))
+    t["Zoom"] = tool("Transform", {"Size": I(1.05), "Input": IS("Shake")}, (110, 0))
+    t["Saida"] = fx_saida("Zoom", {"Forca": uc_number("Força", 0.5, 0, 2)}, {"Forca": I(0.5)}, in_dur=0, pos=(220, 0))
+    return macro("PFX_CameraNaMao", t, [pub("Saida", "Forca", "Força", 0.5)], "Saida", main_input=("Shake", "Input"))
+
+
+@titulo("PFX Grão e Vinheta")
+def grao_vinheta():
+    """Camada para pôr por cima de tudo (modo Overlay/Screen): grão animado e vinheta."""
+    t = O()
+    t["Grao"] = tool("FastNoise", {"UseFrameFormatSettings": I(1), "Detail": I(10), "XScale": I(60),
+                                   "SeetheRate": I(2), "Contrast": I(2.5)}, (0, 0))
+    t["GraoA"] = tool("BrightnessContrast", {"Alpha": I(1), "Gain": IE("Saida.Grao"), "Input": IS("Grao")}, (110, 0))
+    t["Vinheta"] = tool("EllipseMask", {"Width": I(1.3), "Height": I(1.3), "SoftEdge": I(0.35), "Invert": I(1)}, (0, 60))
+    t["Preto"] = tool("Background", {"UseFrameFormatSettings": I(1), "TopLeftAlpha": IE("Saida.Vin"),
+                                     "EffectMask": IS("Vinheta", "Mask")}, (110, 60))
+    t["Junta"] = tool("Merge", {"Background": IS("GraoA"), "Foreground": IS("Preto"), "PerformDepthMerge": I(0)}, (220, 0))
+    u = O({"Grao": uc_number("Grão", 0.12, 0, 0.5), "Vin": uc_number("Vinheta", 0.55, 0, 1)})
+    t["Saida"] = tool("Transform", {"Input": IS("Junta"), "Grao": I(0.12), "Vin": I(0.55)}, (330, 0), user=u)
+    return macro("PFX_GraoVinheta", t, [pub("Saida", "Grao", "Grão", 0.12), pub("Saida", "Vin", "Vinheta", 0.55)], "Saida")
+```
+
+- [ ] **Step 3: LUT "Cinema Frio"** — gerar com o MCP do DaVinci `generate_lut` (sombras para azul-petróleo, pretos esmagados, saturação 0,8, realces levemente quentes; 33 pontos) e copiar o `.cube` gerado para `powerfx/lut/PFX Cinema Frio.cube`. Conferir num clipe do projeto de testes com `get_image` antes e depois.
+
+- [ ] **Step 4: Ver passar**, conferir no Resolve (projeto de testes) cada item com `get_image`, **commit**:
+
+```bash
+git add powerfx/cinema.py powerfx/lut tests/test_powerfx_cinema.py powerfx/instalar.py
+git commit -m "POWER FX: pacote Cinema Evento (desfoque rack, foco, câmera na mão, grão, LUT)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 13: Pacote FX Breakdown
+
+**Files:**
+- Create: `powerfx/breakdown.py`, `powerfx/assets/poeira-1.png`, `powerfx/assets/poeira-2.png`, `tests/test_powerfx_breakdown.py`
+- Modify: `powerfx/instalar.py` (copiar `powerfx/assets/*.png` para dentro de `Effects/POWER FX/` ao instalar)
+
+**Interfaces:**
+- Produces: `registro.TRANSICOES["PFX Stretch Wipe"]`, `["PFX Mosaico"]`; `registro.EFEITOS["PFX Bolinhas"]`, `["PFX Pixel Stretch"]`, `["PFX Ponto de Luz"]`, `["PFX Minimax"]`, `["PFX One Frame"]`, `["PFX Poeira"]`, `["PFX Partículas"]`.
+
+- [ ] **Step 1: Texturas de poeira** — gerar duas imagens 16:9 com o MCP `gerar_imagem_flow` (`proporcao: "16:9"`, `pasta_destino: "/Users/higobodas/Claude/projetos/power-cut/powerfx/assets"`), prompt: "textura de poeira e riscos de filme antigo, partículas brancas finas e fios de cabelo, fundo totalmente preto, sem nenhum objeto, alto contraste, 4k". Renomear para `poeira-1.png` e `poeira-2.png`. Conferir com Read (imagem) que o fundo é preto puro.
+
+- [ ] **Step 2: Teste que falha**
+
+```python
+from powerfx import registro, breakdown  # noqa: F401
+
+TRANS = ["PFX Stretch Wipe", "PFX Mosaico"]
+EFE = ["PFX Bolinhas", "PFX Pixel Stretch", "PFX Ponto de Luz", "PFX Minimax", "PFX One Frame", "PFX Poeira", "PFX Partículas"]
+
+
+def test_breakdown_registrado():
+    assert set(TRANS) <= set(registro.TRANSICOES)
+    assert set(EFE) <= set(registro.EFEITOS)
+
+
+def test_textos_bem_formados():
+    for nome in TRANS:
+        assert "MainInput2" in registro.TRANSICOES[nome]()
+    for nome in EFE:
+        texto = registro.EFEITOS[nome]()
+        assert texto.count("{") == texto.count("}"), nome
+
+
+def test_poeira_usa_caminho_do_template():
+    assert "Setting:poeira-1.png" in registro.EFEITOS["PFX Poeira"]()
+```
+
+- [ ] **Step 3: Implementar `powerfx/breakdown.py`**
+
+```python
+"""FX Breakdown: técnicas de edição com efeito (equivalentes Fusion de plugins do After)."""
+from powerfx.hmlua import O, I, IE, IS, tool, uc_number, macro, pub, prog
+from powerfx.registro import transicao, efeito, p_transicao, pico
+from powerfx.transicoes import _grupo, _ctrl
+from powerfx.efeitos import fx_saida
+
+P = p_transicao()
+K = prog("Saida.Start", "Saida.InDur")
+QUEDA = f"iif(time<Saida.Start,0,pow(1-{K},2))"  # 1 no início, some até o fim da duração
+
+
+@transicao("PFX Stretch Wipe")
+def stretch_wipe():
+    """Uma linha varre da esquerda; à frente dela, a imagem nova; atrás, a coluna da borda esticada."""
+    t = O()
+    _ctrl(t, 1.0)
+    t["Troca"] = tool("Custom", {
+        "NumberIn1": IE(P),
+        "Setup1": I("n1*1.2-0.1"),
+        "RedExpression": I("if(x<s1, getr2d(x,y), if(x<s1+0.15, getr1d(s1+0.15,y), getr1d(x,y)))"),
+        "GreenExpression": I("if(x<s1, getg2d(x,y), if(x<s1+0.15, getg1d(s1+0.15,y), getg1d(x,y)))"),
+        "BlueExpression": I("if(x<s1, getb2d(x,y), if(x<s1+0.15, getb1d(s1+0.15,y), getb1d(x,y)))"),
+        "AlphaExpression": I("1"),
+    }, (0, 0))
+    return _grupo("PFX_StretchWipe", t, "Troca", ("Troca", "Image1"), ("Troca", "Image2"),
+                  [pub("Ctrl", "Forca", "Força", 1.0)])
+
+
+@transicao("PFX Mosaico")
+def mosaico():
+    """Pixela até blocos grandes, troca no meio e volta a ficar nítido."""
+    t = O()
+    _ctrl(t, 1.0)
+    t["Troca"] = tool("Dissolve", {"Mix": IE(f"iif({P}<0.5,0,1)")}, (0, 0))
+    t["Pixel"] = tool("Custom", {
+        "NumberIn1": IE(f"max(0.0015, 0.06*Ctrl.Forca*{pico(P)})"),
+        "Intermediate1": I("(floor(x/n1)+0.5)*n1"),
+        "Intermediate2": I("(floor(y/(n1*w/h))+0.5)*(n1*w/h)"),
+        "RedExpression": I("getr1d(i1,i2)"), "GreenExpression": I("getg1d(i1,i2)"),
+        "BlueExpression": I("getb1d(i1,i2)"), "AlphaExpression": I("1"),
+        "Image1": IS("Troca"),
+    }, (110, 0))
+    return _grupo("PFX_Mosaico", t, "Pixel", ("Troca", "Background"), ("Troca", "Foreground"),
+                  [pub("Ctrl", "Forca", "Força", 1.0)])
+
+
+@efeito("PFX Bolinhas")
+def bolinhas():
+    """Imagem vira grade de bolinhas (tamanho pela luz), estilo halftone, e volta ao normal."""
+    t = O()
+    t["Dots"] = tool("Custom", {
+        "NumberIn1": IE("Saida.Celula"),
+        "NumberIn2": IE(QUEDA),
+        "Intermediate1": I("(floor(x/n1)+0.5)*n1"),
+        "Intermediate2": I("(floor(y/(n1*w/h))+0.5)*(n1*w/h)"),
+        "Intermediate3": I("(getr1d(i1,i2)+getg1d(i1,i2)+getb1d(i1,i2))/3"),
+        "Intermediate4": I("if(dist(x*w,y*h,i1*w,i2*h) < i3*n1*w*0.55, 1, 0)"),
+        "RedExpression": I("r1*(1-n2)+getr1d(i1,i2)*i4*n2"),
+        "GreenExpression": I("g1*(1-n2)+getg1d(i1,i2)*i4*n2"),
+        "BlueExpression": I("b1*(1-n2)+getb1d(i1,i2)*i4*n2"),
+        "AlphaExpression": I("a1"),
+    }, (0, 0))
+    t["Saida"] = fx_saida("Dots", {"Celula": uc_number("Tamanho da célula", 0.025, 0.005, 0.1)}, {"Celula": I(0.025)},
+                          in_dur=12, pos=(110, 0))
+    pubs = [pub("Saida", "Celula", "Tamanho da célula", 0.025), pub("Saida", "InDur", "Duração (frames)", 12),
+            pub("Saida", "Start", "Início (frame)", 0)]
+    return macro("PFX_Bolinhas", t, pubs, "Saida", main_input=("Dots", "Image1"))
+
+
+@efeito("PFX Pixel Stretch")
+def pixel_stretch():
+    """Partes claras escorrem para baixo (aproximação de pixel sorting)."""
+    t = O()
+    t["Claro"] = tool("LumaKeyer", {"Low": I(0.65), "High": I(1)}, (0, 0))
+    t["Escorre"] = tool("DirectionalBlur", {"Type": I(0), "Angle": I(270), "Length": IE(f"0.25*Saida.Forca*{QUEDA}"),
+                                            "Input": IS("Claro")}, (110, 0))
+    t["Junta"] = tool("Merge", {"Background": IS("Claro", "Output"), "Foreground": IS("Escorre"),
+                                "ApplyMode": I("Screen"), "PerformDepthMerge": I(0)}, (220, 0))
+    t["Saida"] = fx_saida("Junta", {"Forca": uc_number("Força", 1.0, 0, 3)}, {"Forca": I(1.0)}, in_dur=14, pos=(330, 0))
+    pubs = [pub("Claro", "Low", "Limiar de luz", 0.65), pub("Saida", "Forca", "Força", 1.0),
+            pub("Saida", "InDur", "Duração (frames)", 14), pub("Saida", "Start", "Início (frame)", 0)]
+    return macro("PFX_PixelStretch", t, pubs, "Saida", main_input=("Claro", "Input"))
+
+
+@efeito("PFX Ponto de Luz")
+def ponto_de_luz():
+    """Ponto de luz/flare que acende e apaga (hotspot)."""
+    t = O()
+    t["Luz"] = tool("HotSpot", {"PrimaryCenter": IE("Saida.Pos"), "PrimaryStrength": IE(f"Saida.Forca*{QUEDA}"),
+                                "PrimarySize": I(0.2)}, (0, 0))
+    t["Saida"] = fx_saida("Luz", {"Forca": uc_number("Força", 1.0, 0, 3)}, {"Forca": I(1.0), "Pos": I((0.7, 0.7))},
+                          in_dur=16, pos=(110, 0))
+    pubs = [pub("Saida", "Forca", "Força", 1.0), pub("Luz", "PrimaryCenter", "Posição da luz", (0.7, 0.7)),
+            pub("Saida", "InDur", "Duração (frames)", 16), pub("Saida", "Start", "Início (frame)", 0)]
+    return macro("PFX_PontoDeLuz", t, pubs, "Saida", main_input=("Luz", "Input"))
+
+
+@efeito("PFX Minimax")
+def minimax():
+    """Engorda as áreas claras em blocos (estilizado) e volta."""
+    t = O()
+    t["Dilata"] = tool("ErodeDilate", {"XAmount": IE(f"0.006*Saida.Forca*{QUEDA}"), "Filter": I(1)}, (0, 0))
+    t["Saida"] = fx_saida("Dilata", {"Forca": uc_number("Força", 1.0, 0, 3)}, {"Forca": I(1.0)}, in_dur=10, pos=(110, 0))
+    pubs = [pub("Saida", "Forca", "Força", 1.0), pub("Saida", "InDur", "Duração (frames)", 10),
+            pub("Saida", "Start", "Início (frame)", 0)]
+    return macro("PFX_Minimax", t, pubs, "Saida", main_input=("Dilata", "Input"))
+
+
+@efeito("PFX One Frame")
+def one_frame():
+    """1 a 2 quadros de impacto no começo do clipe: negativo, alto contraste ou branco."""
+    t = O()
+    ativo = "iif(time>=Saida.Start and time<Saida.Start+Saida.Quadros,1,0)"
+    t["Fx"] = tool("Custom", {
+        "NumberIn1": IE(ativo), "NumberIn2": IE("Saida.Modo"),
+        "Intermediate1": I("(r1+g1+b1)/3"),
+        "RedExpression": I("if(n1<0.5, r1, if(n2<0.5, 1-r1, if(n2<1.5, if(i1>0.5,1,0), 1)))"),
+        "GreenExpression": I("if(n1<0.5, g1, if(n2<0.5, 1-g1, if(n2<1.5, if(i1>0.5,1,0), 1)))"),
+        "BlueExpression": I("if(n1<0.5, b1, if(n2<0.5, 1-b1, if(n2<1.5, if(i1>0.5,1,0), 1)))"),
+        "AlphaExpression": I("a1"),
+    }, (0, 0))
+    u = {"Quadros": uc_number("Quadros", 2, 1, 6, integer=True), "Modo": uc_number("Modo (0 negativo, 1 contraste, 2 branco)", 0, 0, 2, integer=True)}
+    t["Saida"] = fx_saida("Fx", u, {"Quadros": I(2), "Modo": I(0)}, in_dur=0, pos=(110, 0))
+    pubs = [pub("Saida", "Quadros", "Quadros", 2), pub("Saida", "Modo", "Modo (0 negativo, 1 contraste, 2 branco)", 0),
+            pub("Saida", "Start", "Início (frame)", 0)]
+    return macro("PFX_OneFrame", t, pubs, "Saida", main_input=("Fx", "Image1"))
+
+
+@efeito("PFX Poeira")
+def poeira():
+    """Poeira e riscos de filme por cima do clipe (texturas próprias, modo Screen, alterna a cada 2 quadros)."""
+    t = O()
+    t["P1"] = tool("Loader", {"Clip": I("Setting:poeira-1.png")}, (0, 60))
+    t["P2"] = tool("Loader", {"Clip": I("Setting:poeira-2.png")}, (0, 100))
+    t["Alterna"] = tool("Dissolve", {"Mix": IE("iif(floor(time/2)%2==0,0,1)"), "Background": IS("P1"), "Foreground": IS("P2")}, (110, 80))
+    t["Ajusta"] = tool("Transform", {"Center": IE("Point(0.5+0.01*sin(time*97), 0.5+0.01*sin(time*61))"),
+                                     "Size": I(1.05), "Input": IS("Alterna")}, (220, 80))
+    t["Junta"] = tool("Merge", {"Foreground": IS("Ajusta"), "ApplyMode": I("Screen"),
+                                "Blend": IE("Saida.Forca"), "PerformDepthMerge": I(0)}, (330, 0))
+    t["Saida"] = fx_saida("Junta", {"Forca": uc_number("Intensidade", 0.6, 0, 1)}, {"Forca": I(0.6)}, in_dur=0, pos=(440, 0))
+    return macro("PFX_Poeira", t, [pub("Saida", "Forca", "Intensidade", 0.6)], "Saida", main_input=("Junta", "Background"))
+
+
+@efeito("PFX Partículas")
+def particulas():
+    """Faíscas/rastros que passam pela tela (pEmitter -> pRender), por cima do clipe."""
+    t = O()
+    t["Emissor"] = tool("pEmitter", {"Number": IE("80*Saida.Forca"), "Lifespan": I(20), "Velocity": I(0.6),
+                                     "Angle": I(200), "AngleVariance": I(25), "Size": I(0.4),
+                                     "Style": I("ParticleStyleBlob"), "RegionType": I("RectangleRegion")}, (0, 60))
+    t["Render"] = tool("pRender", {"UseFrameFormatSettings": I(1), "MotionBlur": I(1), "Input": IS("Emissor")}, (110, 60))
+    t["Brilho"] = tool("SoftGlow", {"Gain": I(1.5), "Input": IS("Render")}, (220, 60))
+    t["Junta"] = tool("Merge", {"Foreground": IS("Brilho"), "ApplyMode": I("Screen"), "PerformDepthMerge": I(0)}, (330, 0))
+    t["Saida"] = fx_saida("Junta", {"Forca": uc_number("Quantidade", 1.0, 0, 3)}, {"Forca": I(1.0)}, in_dur=0, pos=(440, 0))
+    return macro("PFX_Particulas", t, [pub("Saida", "Forca", "Quantidade", 1.0)], "Saida", main_input=("Junta", "Background"))
+```
+
+Notas para quem implementar (conferir no `FusionToolReference.md` via `get_docs` e corrigir só o ID, sem mudar a ideia): IDs de controle do `HotSpot` (`PrimaryCenter`, `PrimaryStrength`, `PrimarySize`), do `ErodeDilate` (`XAmount`, `Filter`), do `pEmitter` (`Number`, `Lifespan`, `Velocity`, `Angle`, `Style`, `RegionType`), do `LumaKeyer` (`Low`, `High`) e o valor de `ApplyMode` do `Merge` para Screen. No `PFX Stretch Wipe`, as entradas da transição ligam em `Image1` (sai) e `Image2` (entra) do Custom Tool: confirmar na Task 2 que um GroupOperator aceita `MainInput` apontando para entradas `Image1/Image2`.
+
+- [ ] **Step 4: Ver passar**; conferir cada item no Resolve com `get_image` (quadros 0, 1, 2, 8); **commit**:
+
+```bash
+git add powerfx/breakdown.py powerfx/assets tests/test_powerfx_breakdown.py powerfx/instalar.py
+git commit -m "POWER FX: pacote FX Breakdown (stretch wipe, mosaico, bolinhas, one frame, poeira, partículas...)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 14: Planejador com estilos
+
+**Files:**
+- Modify: `hypecut/finishing/planner.py`, `tests/test_finishing_planner.py`
+
+**Interfaces:**
+- Produces: `plan(clips, fps, intensity="viral", beats=None, seed=0, style="viral") -> list[Action]`; `ESTILOS: dict[str, dict]` com chaves `"viral"`, `"cinema"`, `"breakdown"`; nova `Action.kind == "look"` (`clip_index=-1`, `name="PFX Cinema Frio"`) só no estilo cinema.
+
+- [ ] **Step 1: Testes que falham** (acrescentar)
+
+```python
+from hypecut.finishing.planner import ESTILOS
+
+
+def test_estilo_cinema_abre_com_whip_e_foco():
+    acoes = plan(_clips(20), FPS, "viral", seed=1, style="cinema")
+    trans = _trans(acoes)
+    assert trans and trans[0].clip_index == 0 and trans[0].name == "PFX Whip Pan"
+    assert any(a.kind == "effect" and a.clip_index == 0 and a.name == "PFX Foco Revelação" for a in acoes)
+    assert any(a.kind == "look" for a in acoes)
+    assert {a.name for a in trans} <= set(ESTILOS["cinema"]["transicoes"])
+
+
+def test_breakdown_one_frame_so_na_batida_e_nao_seguido():
+    clips = _clips(40, energia=0.9)
+    batidas = [c.start for c in clips[::2]]
+    acoes = plan(clips, FPS, "insano", beats=batidas, seed=2, style="breakdown")
+    one = sorted(a.clip_index for a in acoes if a.name == "PFX One Frame")
+    assert one and all(clips[i].start in batidas for i in one)
+    assert all(b - a > 1 for a, b in zip(one, one[1:]))
+
+
+def test_estilo_desconhecido():
+    import pytest
+    with pytest.raises(ValueError):
+        plan(_clips(3), FPS, style="xyz")
+```
+
+- [ ] **Step 2: Implementar** — trocar as constantes fixas por `ESTILOS` e usar o estilo:
+
+```python
+ESTILOS = {
+    "viral": {"transicoes": TRANSICOES, "impacto": IMPACTO, "calmo": [CALMO], "look": None},
+    "cinema": {"transicoes": ["PFX Whip Pan", "PFX Desfoque Rack"],
+               "impacto": ["PFX Câmera na Mão"], "calmo": [CALMO, "PFX Foco Revelação"], "look": "PFX Cinema Frio"},
+    "breakdown": {"transicoes": ["PFX Stretch Wipe", "PFX Mosaico", "PFX Glitch RGB", "PFX Flash Branco"],
+                  "impacto": ["PFX Minimax", "PFX Bolinhas", "PFX Pixel Stretch", "PFX Ponto de Luz"],
+                  "calmo": ["PFX Poeira"], "look": None},
+}
+```
+
+Em `plan(...)`: `cfg = ESTILOS[style]` (erro `ValueError` se não existir); usar `cfg["transicoes"]` no sorteio de transição e `cfg["impacto"]`/`cfg["calmo"]` nos efeitos. Regras extras:
+- `style == "cinema"`: se houver ≥ 2 clipes, a ação `transition` do corte 0 é sempre `PFX Whip Pan` (inserida antes das sorteadas, e o corte 0 sai dos candidatos); o clipe 0 recebe `effect` `PFX Foco Revelação`; no fim, `Action("look", -1, cfg["look"])`.
+- `style == "breakdown"`: antes do laço de efeitos, para cada clipe cujo `start` está numa batida (ou, sem batidas, `energy >= 0.8`), acrescentar `effect` `PFX One Frame`, pulando se o clipe anterior já recebeu One Frame; esses clipes não recebem outro efeito de impacto.
+
+- [ ] **Step 3: Ver passar** (todos os testes do planejador) e **commit**:
+
+```bash
+git add hypecut/finishing/planner.py tests/test_finishing_planner.py
+git commit -m "Acabamento: estilos Viral, Cinema Evento e FX Breakdown no planejador
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 15: Aplicador com look (LUT) e estilo na ponte e na tela
+
+**Files:**
+- Modify: `hypecut/finishing/applier.py`, `tests/test_finishing_applier.py`, `bridge.py`, `renderer/index.html`, `renderer/scripts/finishing.js`
+
+**Interfaces:**
+- Consumes: `Action.kind == "look"`, `instalar.LUTS`.
+- Produces: `apply(timeline_copy, actions, comps_dir, luts_dir=None)`; resumo ganha `"look": str | None`. Ponte aceita `style` nos params de `finishing_plan`/`finishing_apply`.
+
+- [ ] **Step 1: Teste que falha** (no `Item` falso, acrescentar `def SetLUT(self, node, path): self.lut = path; return True`)
+
+```python
+def test_look_aplica_lut_em_todos(tmp_path):
+    itens = [Item(0, 48), Item(48, 96)]
+    for i in itens:
+        i.SetLUT = (lambda it: (lambda node, path: setattr(it, "lut", path) or True))(i)
+    (tmp_path / "PFX Cinema Frio.cube").write_text("x")
+    r = applier.apply(Timeline(itens), [Action("look", -1, "PFX Cinema Frio")], str(tmp_path), str(tmp_path))
+    assert r["look"] == "PFX Cinema Frio"
+    assert all(i.lut.endswith("PFX Cinema Frio.cube") for i in itens)
+```
+
+- [ ] **Step 2: Implementar** em `apply`: tratar `kind == "look"` antes do laço — para cada item, `item.SetLUT(1, os.path.join(luts_dir, name + ".cube"))`; `r["look"] = name` se ao menos um aplicou, senão anotar em `failed`. Assinatura `apply(timeline_copy, actions, comps_dir, luts_dir=None)` com `luts_dir` padrão `comps_dir`.
+
+- [ ] **Step 3: Ponte** — repassar `params.get("style", "viral")` para `planner.plan(..., style=...)` em `_montar_plano`, e `instalar.LUTS` para `applier.apply`.
+
+- [ ] **Step 4: Tela** — acima da intensidade, um segundo seletor (mesmo componente `.segmented`):
+
+```html
+<div class="segmented" id="finishingStyle">
+  <button class="seg active" data-value="viral">Viral</button>
+  <button class="seg" data-value="cinema">Cinema Evento</button>
+  <button class="seg" data-value="breakdown">FX Breakdown</button>
+</div>
+```
+
+Em `finishing.js`: variável `style = 'viral'`, incluída em `params()`, com o mesmo tratamento de clique da intensidade (troca `.active`, chama `atualizarPrevia()`). No resumo, se `r.look`, acrescentar `" + look " + r.look.replace('PFX ', '')`.
+
+- [ ] **Step 5: Testes, conferência no app e commit**
+
+```bash
+HYPECUT_SKIP_GUI_TESTS=1 python3 -m pytest -q
+git add hypecut/finishing/applier.py tests/test_finishing_applier.py bridge.py renderer/index.html renderer/scripts/finishing.js
+git commit -m "Acabamento: estilos na ponte e na tela, look por LUT
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 16: Validação dos estilos novos
+
+- [ ] Projeto de testes, timeline de 20 clipes: aplicar Cinema Evento e FX Breakdown (Viral e Insano), `get_image` em 4 transições e 4 efeitos de cada; conferir que o look aparece em todos os clipes do Cinema Evento.
+- [ ] Higo testa na timeline real e aprova.
+- [ ] Backlog: item 24 "Estilos Cinema Evento e FX Breakdown"; README: uma linha por estilo.
+- [ ] Commit e push.

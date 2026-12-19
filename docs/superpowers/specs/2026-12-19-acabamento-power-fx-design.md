@@ -137,3 +137,50 @@ não muda em nenhum dos casos.
 - Validação final: o Higo aplica numa timeline real (ex.: "carreata") e
   aprova o visual. A referência visual de cada item da biblioteca é
   conferida por quadro renderizado (`get_image`) antes de entregar.
+
+---
+
+## Addendum (19/12/2026): pacotes Cinema Evento e FX Breakdown
+
+Pedido do Higo depois de mais duas referências (análise em
+`docs/research/referencias-reels-2026-12-19.md`). Entram na mesma biblioteca e
+no mesmo botão.
+
+### Estilos no botão Acabamento
+
+Além da intensidade, o Acabamento ganha **Estilo**:
+
+| Estilo | Transições que o planejador sorteia | Efeitos | Look |
+|---|---|---|---|
+| **Viral** (padrão) | as 6 da 1ª leva | impacto (punch, tremor, flash, RGB) | nenhum |
+| **Cinema Evento** | Whip Pan, Desfoque Rack | Foco Revelação, Câmera na Mão, Push-In Lento | LUT "Cinema Frio" em todos os clipes |
+| **FX Breakdown** | Stretch Wipe, Mosaico, Glitch RGB, Flash Branco | One Frame na batida, Minimax, Bolinhas, Pixel Stretch, Ponto de Luz | nenhum |
+
+Regras extras: no Cinema Evento a abertura (1º corte) recebe sempre Whip Pan e o
+1º clipe recebe Foco Revelação; no FX Breakdown o One Frame só entra em batida
+(ou, sem música, em cortes de clipe com energia alta) e nunca em dois cortes
+seguidos.
+
+### Itens novos da biblioteca
+
+| Pacote | Transições | Efeitos | Outros |
+|---|---|---|---|
+| Cinema Evento | `PFX Desfoque Rack` | `PFX Foco Revelação`, `PFX Câmera na Mão` | LUT `PFX Cinema Frio.cube` (gerada pelo MCP do DaVinci, `generate_lut`) e título `PFX Grão e Vinheta` (uso manual por cima de tudo) |
+| FX Breakdown | `PFX Stretch Wipe`, `PFX Mosaico` | `PFX Bolinhas`, `PFX Pixel Stretch`, `PFX Ponto de Luz`, `PFX Minimax`, `PFX One Frame`, `PFX Poeira`, `PFX Partículas` | texturas de poeira geradas no Google Flow (MCP `flow-image`, 0 crédito) salvas junto do template |
+
+O look entra pela API de cor (`TimelineItem.SetLUT(1, caminho)`) e não pelo
+Fusion, porque cada clipe só tem uma composição Fusion ativa e ela já pode
+estar ocupada por um efeito.
+
+### Fora do alcance do DaVinci
+
+Prédio e objetos em 3D (precisam de Cinema 4D) e o Pixel Sorter verdadeiro
+(o Fusion não ordena pixels; entra a aproximação `PFX Pixel Stretch`). Speed
+ramp por script não existe na API; fica como ajuste manual.
+
+### Outras IAs
+
+Texturas (poeira, riscos, light leaks) vêm do Google Flow pelo MCP próprio, sem
+custo. Codex, Gemini e Antigravity só entram se surgir algo que nem o Fusion nem
+o Flow resolvam (por exemplo, overlays em vídeo gerados por IA); não são
+necessários para este addendum.
