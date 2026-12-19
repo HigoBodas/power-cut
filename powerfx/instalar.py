@@ -15,7 +15,10 @@ RESOLVE_EDIT = os.path.expanduser(
 COMPS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/Comps")
 
 
-OPCIONAIS = ("transicoes", "efeitos", "pop_rabisco")
+LUTS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/LUT")
+LUTS_RESOLVE = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/PowerCut"
+
+OPCIONAIS = ("transicoes", "efeitos", "pop_rabisco", "cinema")
 
 
 def _carregar_modulos():
@@ -62,7 +65,23 @@ def gerar(saida: str = SAIDA):
     return feitos
 
 
-def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS):
+def _copiar_luts(destino, aviso=False):
+    origem = os.path.join(AQUI, "lut")
+    if not os.path.isdir(origem):
+        return
+    try:
+        os.makedirs(destino, exist_ok=True)
+        for nome in os.listdir(origem):
+            if nome.lower().endswith(".cube"):
+                shutil.copy2(os.path.join(origem, nome), os.path.join(destino, nome))
+    except OSError as e:
+        if not aviso:
+            raise
+        print(f"LUT: pasta do DaVinci sem permissão, ignorada ({destino}: {e.__class__.__name__})")
+
+
+def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS,
+             luts: str = LUTS, luts_resolve: str = LUTS_RESOLVE):
     for pasta in ("Transitions", "Effects", "Titles"):
         origem = os.path.join(saida, pasta)
         if not os.path.isdir(origem):
@@ -76,6 +95,8 @@ def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS
         if os.path.isdir(comps):
             shutil.rmtree(comps)
         shutil.copytree(origem, comps)
+    _copiar_luts(luts)
+    _copiar_luts(luts_resolve, aviso=True)
 
 
 def main():

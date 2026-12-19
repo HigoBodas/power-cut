@@ -44,7 +44,7 @@ def test_converte_em_comp_ligando_mediain_na_entrada_principal():
 def test_so_ferramentas_fusion_conhecidas():
     from powerfx import transicoes  # noqa: F401
     permitidas = {"Transform", "CameraShake", "DirectionalBlur", "BrightnessContrast", "SoftGlow", "Custom",
-                  "Background", "Merge", "Shadow", "Dissolve", "MacroOperator", "GroupOperator"}
+                  "Background", "Merge", "Shadow", "Dissolve", "Blur", "MacroOperator", "GroupOperator"}
     for nome in TODOS:
         texto = registro.EFEITOS[nome]()
         ids = set(re.findall(r"^\s*\w+ = ([A-Z]\w+) \{", texto, re.M))

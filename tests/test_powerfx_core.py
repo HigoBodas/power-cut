@@ -110,7 +110,8 @@ def test_gerar_e_instalar_em_pasta_temporaria(tmp_path):
         texto = open(caminho, encoding="utf-8").read()
         assert texto.count("{") == texto.count("}"), caminho
     destino = tmp_path / "Edit"
-    instalar.instalar(str(tmp_path / "saida"), str(destino))
+    instalar.instalar(str(tmp_path / "saida"), str(destino), str(tmp_path / "Comps"),
+                      luts=str(tmp_path / "LUT"), luts_resolve=str(tmp_path / "LUTR"))
     for pasta in ("Transitions", "Effects", "Titles"):
         if any(p == pasta for p, _, _ in feitos):
             assert os.listdir(destino / pasta / "POWER FX")
