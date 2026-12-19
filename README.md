@@ -92,6 +92,16 @@ O script gera o lançador com o Python desta máquina. O `HypeCut.app` que
 vem no repositório acha a própria pasta sozinho; para trocar o Python,
 defina `HYPECUT_PYTHON` no `.env` ou no ambiente.
 
+## Acabamento POWER FX
+
+Acabamento põe transições, efeitos de câmera e títulos Pop Rabisco na timeline sem mexer na original.
+
+1. Instale a biblioteca uma vez com `python3 -m powerfx.instalar` (o app também instala sozinho antes de aplicar).
+2. Abra a tela **Acabamento** na home do app e veja a prévia com as contagens.
+3. Escolha a intensidade: **Sutil**, **Viral** ou **Insano**. Opcional: marque **Casar com a música**.
+4. **Aplicar acabamento** cria a cópia `<timeline> · Acabamento`; a timeline original fica intacta.
+5. **Gerar outra** cria outra cópia da original com outro plano, para comparar.
+
 ## Testes
 
 ```bash
