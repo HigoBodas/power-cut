@@ -12,6 +12,14 @@ Atualizado em 2026-12-19.
   - pacotes à mão no DaVinci: Pop Rabisco, Cinema Evento (com LUT `PFX Cinema Frio`) e FX Breakdown.
 - Spec: `docs/superpowers/specs/2026-12-19-acabamento-power-fx-design.md`. Plano: `docs/superpowers/plans/2026-12-19-acabamento-power-fx.md`.
 
+## Highlights de drone (ramo `feat/drone-highlights`, feito a partir de `feat/power-fx`)
+
+- Cartão "Highlights de drone" ligado. Ele mede cada clipe de drone (DJI) a 4 fps: brilho, nitidez e movimento por `phaseCorrelate`.
+- Escolhe janelas de 4 s firmes e nítidas, uma por clipe por rodada, e fecha com um "momento especial", um pico de luz (fogos) que não estoura a tela.
+- Monta a cópia `<timeline> · Highlights N`.
+- Código: `hypecut/drone_highlights.py`, `hypecut/ferramentas.py` (acha o ffmpeg fora do PATH), handlers `drone_plan`/`drone_apply` em `bridge.py`, tela `renderer/scripts/drone.js`.
+- Testado ao vivo em 2026-12-19 na timeline "drone" do Higo (MAYCK - CAMARA): 15 cenas, 62 s, 0 falhas, com PATH mínimo. Revisão aprovada. 209 testes passando.
+
 ## Próximos passos
 
 1. O Higo testa numa timeline real: reabrir o Power Cut pelo DaVinci, aba Acabamento, Aplicar. Depois aprova o visual.
