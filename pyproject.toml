@@ -10,7 +10,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["hypecut", "hypecut.scoring", "hypecut.gui"]
+packages = ["hypecut", "hypecut.scoring", "hypecut.gui", "hypecut.finishing", "powerfx"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

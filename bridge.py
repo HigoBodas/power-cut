@@ -480,6 +480,97 @@ def _handle_apply_media_organization(req_id, params):
         _respond(req_id, error={"code": -1, "message": str(exc)})
 
 
+# ── Acabamento POWER FX ──────────────────────────────────────────────
+
+def _resumo_plano(acoes):
+    from collections import Counter
+    return {
+        "transitions": sum(a.kind == "transition" for a in acoes),
+        "effects": sum(a.kind == "effect" for a in acoes),
+        "by_name": dict(Counter(a.name for a in acoes)),
+    }
+
+
+def _beats_para_frames(info, fps):
+    """BeatInfo (beats em segundos) -> frames da timeline."""
+    return [int(round(t * fps)) for t in getattr(info, "beats", [])]
+
+
+def _medir_energias(req_id, clips, itens, fps):
+    """Energia bruta por clipe; qualquer falha vira 0.5 (um arquivo ruim não aborta)."""
+    from hypecut.finishing import energy
+    brutas = []
+    for k, (c, item) in enumerate(zip(clips, itens), start=1):
+        _progress(req_id, "finishing", 0.6 * k / max(len(clips), 1), f"Medindo energia {k}/{len(clips)}")
+        try:
+            mpi = item.GetMediaPoolItem()
+            props = (mpi.GetClipProperty() or {}) if mpi else {}
+            caminho = props.get("File Path", "") if isinstance(props, dict) else ""
+            if not caminho:
+                brutas.append(0.5)
+                continue
+            src_fps = float(mpi.GetClipProperty("FPS") or fps)
+            ini = item.GetLeftOffset() / src_fps
+            brutas.append(energy.clip_energy(caminho, ini, ini + c.length / fps))
+        except Exception:
+            brutas.append(0.5)
+    return brutas
+
+
+def _montar_plano(req_id, params, timeline):
+    from hypecut.finishing import applier, planner, energy
+    fps = float(timeline.GetSetting("timelineFrameRate") or 24)
+    clips, itens = applier.read_clips(timeline)
+    brutas = _medir_energias(req_id, clips, itens, fps)
+    for c, e in zip(clips, energy.normalize(brutas)):
+        c.energy = e
+    beats = []
+    if params.get("music_path"):
+        from hypecut.beat_detection import detect_beats
+        beats = _beats_para_frames(detect_beats(params["music_path"]), fps)
+    acoes = planner.plan(clips, fps, params.get("intensity", "viral"), beats, int(params.get("seed", 0)))
+    return clips, acoes
+
+
+def _timeline_atual():
+    from hypecut import resolve_connector as rc
+    proj = rc.get_current_project(rc.get_resolve_app())
+    tl = proj.GetCurrentTimeline()
+    if tl is None:
+        raise RuntimeError("Nenhuma timeline aberta no DaVinci")
+    return proj, tl
+
+
+def _handle_finishing_plan(req_id, params):
+    try:
+        _, tl = _timeline_atual()
+        clips, acoes = _montar_plano(req_id, params, tl)
+        _respond(req_id, result={"timeline": tl.GetName(), "clips": len(clips), **_resumo_plano(acoes)})
+    except Exception as exc:
+        _respond(req_id, error={"code": -1, "message": str(exc)})
+
+
+def _handle_finishing_apply(req_id, params):
+    from hypecut.finishing import applier
+    from powerfx import instalar
+    try:
+        proj, tl = _timeline_atual()
+        _progress(req_id, "finishing", 0.02, "Instalando a biblioteca POWER FX...")
+        instalar.gerar()
+        instalar.instalar()
+        clips, acoes = _montar_plano(req_id, params, tl)
+        _progress(req_id, "finishing", 0.7, "Criando a cópia da timeline...")
+        copia = applier.duplicate(tl)
+        proj.SetCurrentTimeline(copia)
+        _progress(req_id, "finishing", 0.8, "Aplicando transições e efeitos...")
+        resumo = applier.apply(copia, acoes, instalar.COMPS)
+        _progress(req_id, "finishing", 1.0, "Acabamento pronto")
+        _respond(req_id, result={"timeline": tl.GetName(), "copy": copia.GetName(),
+                                 "seed": int(params.get("seed", 0)), **resumo})
+    except Exception as exc:
+        _respond(req_id, error={"code": -1, "message": str(exc)})
+
+
 # ── Dispatch table ───────────────────────────────────────────────────
 METHODS = {
     "ping": _handle_ping,
@@ -492,6 +583,8 @@ METHODS = {
     "generate_captions": _handle_generate_captions,
     "preview_media_organization": _handle_preview_media_organization,
     "apply_media_organization": _handle_apply_media_organization,
+    "finishing_plan": _handle_finishing_plan,
+    "finishing_apply": _handle_finishing_apply,
 }
 
 
