@@ -14,17 +14,38 @@ PIN = prog(0, "Saida.InDur")
 POUT = prog("comp.RenderEnd-Saida.OutDur", "Saida.OutDur")
 GIRO = "8*sin(time*0.10472)"  # ±8° suave, 6° por quadro (0.10472 rad)
 
+# Quadro vertical: os tamanhos seguem a LARGURA do quadro, então em 9:16 tudo ficaria ~1/3 do tamanho.
+# "Ref" (Background no formato do quadro) deixa ler a proporção; V = 1,7 em vertical e 1 em horizontal.
+V = "iif(Ref.Height>Ref.Width,1.7,1)"
+# Posições Y dos textos são normalizadas pela ALTURA; este fator mantém o empilhamento igual ao 16:9.
+YK = "(0.5625*Ref.Width/Ref.Height)"
+
+
+def _ref(t):
+    t["Ref"] = tool("Background", {"UseFrameFormatSettings": I(1)}, (0, -80))
+
+
+def _cy(y):
+    """Centro Y (normalizado pela altura) de uma peça empilhada, compensado pela proporção do quadro."""
+    return f"0.5+({round(y - 0.5, 4)})*{YK}"
+
+
+def _centro(x, y):
+    return IE(f"Point({x}, {_cy(y)})")
+
 
 def _saida(t, src, extra_user=None, extra_inputs=None, in_dur=12, out_dur=8, pos=(600, 0)):
     """Transform final: escala pop na entrada, encolhe e some na saída; guarda os controles."""
     u = O()
     u["InDur"] = uc_number("Entrada (frames)", in_dur, 0, 60, integer=True)
     u["OutDur"] = uc_number("Saída (frames)", out_dur, 0, 60, integer=True)
+    u["Escala"] = uc_number("Tamanho geral", 1, 0.1, 3)
     if extra_user:
         u.update(extra_user)
-    d = {"Input": IS(src), "InDur": I(in_dur), "OutDur": I(out_dur),
+    _ref(t)
+    d = {"Input": IS(src), "InDur": I(in_dur), "OutDur": I(out_dur), "Escala": I(1),
          "Pivot": IE("Point(Saida.Center.X, Saida.Center.Y)"),
-         "Size": IE(f"{e_out_back(PIN, 1.7)}*(1-{e_in_cubic(POUT)})")}
+         "Size": IE(f"Saida.Escala*{V}*{e_out_back(PIN, 1.7)}*(1-{e_in_cubic(POUT)})")}
     if extra_inputs:
         d.update(extra_inputs)
     t["Saida"] = tool("Transform", d, pos, user=u)
@@ -33,7 +54,8 @@ def _saida(t, src, extra_user=None, extra_inputs=None, in_dur=12, out_dur=8, pos
 def _texto(texto, estilo, tam, rgb, centro=(0.5, 0.5), pos=(0, 0)):
     return tool("TextPlus", {
         "UseFrameFormatSettings": I(1), "StyledText": I(texto), "Font": I(FONTE), "Style": I(estilo),
-        "Size": I(tam), "Red1": I(rgb[0]), "Green1": I(rgb[1]), "Blue1": I(rgb[2]), "Center": I(centro),
+        "Size": I(tam), "Red1": I(rgb[0]), "Green1": I(rgb[1]), "Blue1": I(rgb[2]),
+        "Center": I(centro) if centro == (0.5, 0.5) else _centro(*centro),
     }, pos)
 
 
@@ -45,7 +67,7 @@ def _pubs_texto(op, padrao):
 
 def _pubs_saida():
     return [pub("Saida", "Center", "Posição", (0.5, 0.5)), pub("Saida", "InDur", "Entrada (frames)", 12),
-            pub("Saida", "OutDur", "Saída (frames)", 8)]
+            pub("Saida", "OutDur", "Saída (frames)", 8), pub("Saida", "Escala", "Tamanho geral", 1)]
 
 
 def _pubs_cor(op, rgb, nome="Cor", group=1):
@@ -68,7 +90,7 @@ def palavra_partida():
     t["L1"] = _texto("Edu", "ExtraBold", 0.17, COR["branco"], (0.42, 0.56))
     t["L2"] = _texto("cação", "ExtraBold", 0.17, COR["branco"], (0.55, 0.42), pos=(0, 40))
     atraso = prog("Saida.InDur*0.45", "Saida.InDur")
-    t["L2Pop"] = tool("Transform", {"Size": IE(e_out_back(atraso, 1.7)), "Pivot": I((0.55, 0.42)),
+    t["L2Pop"] = tool("Transform", {"Size": IE(e_out_back(atraso, 1.7)), "Pivot": _centro(0.55, 0.42),
                                     "Input": IS("L2")}, (110, 40))
     t["Junta"] = tool("Merge", {"Background": IS("L1"), "Foreground": IS("L2Pop"), "PerformDepthMerge": I(0)},
                       (220, 0))
@@ -78,15 +100,22 @@ def palavra_partida():
     return macro("PFX_PalavraPartida", t, pubs, "Saida")
 
 
-def _rabisco_linha(pontos, largura=0.006, cor=COR["laranja"], pos=(0, 0)):
-    """Linha aberta (B-spline) que se desenha: WriteLength 0 -> 1 na entrada."""
+def _rabisco_linha(pontos, largura=0.006, cor=COR["laranja"], pos=(0, 0), reta=False):
+    """Linha aberta que se desenha: WriteLength 0 -> 1 na entrada.
+
+    Suave: sBSpline. Com reta=True: sPolygon de pontos lineares (quinas vivas, ex.: zigue-zague).
+    """
+    d = {"Solid": I(0), "BorderWidth": I(largura), "CapStyle": I(1),
+         "WriteLength": IE(e_out_cubic(PIN)),
+         "Red": I(cor[0]), "Green": I(cor[1]), "Blue": I(cor[2])}
+    if reta:
+        pts = ", ".join(f"{{ Linear = true, X = {x}, Y = {y} }}" for x, y in pontos)
+        d["JoinStyle"] = I(2)  # quina em ponta
+        d["Polyline"] = T("Input", {"Value": L("Polyline { Points = { " + pts + " } }")})
+        return tool("sPolygon", d, pos)
     pts = ", ".join(f"{{ X = {x}, Y = {y} }}" for x, y in pontos)
-    return tool("sBSpline", {
-        "Solid": I(0), "BorderWidth": I(largura), "CapStyle": I(1),
-        "WriteLength": IE(e_out_cubic(PIN)),
-        "Red": I(cor[0]), "Green": I(cor[1]), "Blue": I(cor[2]),
-        "Polyline": T("Input", {"Value": L("BSplinePolyline { Closed = false, Points = { " + pts + " } }")}),
-    }, pos)
+    d["Polyline"] = T("Input", {"Value": L("BSplinePolyline { Closed = false, Points = { " + pts + " } }")})
+    return tool("sBSpline", d, pos)
 
 
 @titulo("PFX Número Destaque")
@@ -125,12 +154,15 @@ def faixa_revelacao():
         "Input": IS("Texto")}, (110, 40))
     t["Junta"] = tool("Merge", {"Background": IS("FaixaR"), "Foreground": IS("TextoFade"),
                                 "PerformDepthMerge": I(0)}, (220, 0))
-    t["Saida"] = tool("Transform", {"Input": IS("Junta"), "InDur": I(16), "OutDur": I(8)}, (330, 0),
+    _ref(t)
+    t["Saida"] = tool("Transform", {"Input": IS("Junta"), "InDur": I(16), "Escala": I(1),
+                                    "Pivot": IE("Point(Saida.Center.X, Saida.Center.Y)"),
+                                    "Size": IE(f"Saida.Escala*{V}")}, (330, 0),
                       user=O({"InDur": uc_number("Entrada (frames)", 16, 0, 60, integer=True),
-                              "OutDur": uc_number("Saída (frames)", 8, 0, 60, integer=True)}))
+                              "Escala": uc_number("Tamanho geral", 1, 0.1, 3)}))
     pubs = (_pubs_texto("Texto", "Uma história") + _pubs_cor("Faixa", COR["azul"], "Cor da faixa", 2)
             + [pub("Saida", "Center", "Posição", (0.5, 0.5)), pub("Saida", "InDur", "Entrada (frames)", 16),
-               pub("Saida", "OutDur", "Saída (frames)", 8)])
+               pub("Saida", "Escala", "Tamanho geral", 1)])
     return macro("PFX_FaixaRevelacao", t, pubs, "Saida")
 
 
@@ -140,8 +172,7 @@ def _rabisco_forma(nome_macro, forma, cor):
     t["Forma"] = forma
     t["Render"] = tool("sRender", {"UseFrameFormatSettings": I(1), "Input": IS("Forma")}, (110, 0))
     _saida(t, "Render", extra_inputs={"Angle": IE(GIRO)}, pos=(220, 0))
-    pubs = _pubs_cor("Forma", cor) + [pub("Forma", "BorderWidth", "Espessura", 0.008),
-                                      pub("Saida", "Size", "Tamanho geral", 1)] + _pubs_saida()
+    pubs = _pubs_cor("Forma", cor) + [pub("Forma", "BorderWidth", "Espessura", 0.008)] + _pubs_saida()
     return macro(nome_macro, t, pubs, "Saida")
 
 
@@ -167,13 +198,12 @@ def rabisco_estrela():
     return _rabisco_forma("PFX_RabiscoEstrela", _estrela(5, 0.45, 0.12, COR["laranja"]), COR["laranja"])
 
 
-def _rabisco_aberto(nome_macro, pontos, cor):
+def _rabisco_aberto(nome_macro, pontos, cor, reta=False):
     t = O()
-    t["Forma"] = _rabisco_linha(pontos, 0.007, cor)
+    t["Forma"] = _rabisco_linha(pontos, 0.007, cor, reta=reta)
     t["Render"] = tool("sRender", {"UseFrameFormatSettings": I(1), "Input": IS("Forma")}, (110, 0))
     _saida(t, "Render", pos=(220, 0))
-    pubs = _pubs_cor("Forma", cor) + [pub("Forma", "BorderWidth", "Espessura", 0.007),
-                                      pub("Saida", "Size", "Tamanho geral", 1)] + _pubs_saida()
+    pubs = _pubs_cor("Forma", cor) + [pub("Forma", "BorderWidth", "Espessura", 0.007)] + _pubs_saida()
     return macro(nome_macro, t, pubs, "Saida")
 
 
@@ -186,7 +216,7 @@ def rabisco_ondulada():
 @titulo("PFX Rabisco Zigue-zague")
 def rabisco_zigue():
     pts = [(round(-0.15 + i * 0.05, 4), 0.03 * (1 if i % 2 else -1)) for i in range(7)]
-    return _rabisco_aberto("PFX_RabiscoZigue", pts, COR["azul_claro"])
+    return _rabisco_aberto("PFX_RabiscoZigue", pts, COR["azul_claro"], reta=True)
 
 
 @titulo("PFX Rabisco Explosão")
@@ -197,5 +227,5 @@ def rabisco_explosao():
     t["Copias"] = tool("sDuplicate", {"Copies": I(7), "ZRotation": I(45), "Input": IS("Traco")}, (110, 0))
     t["Render"] = tool("sRender", {"UseFrameFormatSettings": I(1), "Input": IS("Copias")}, (220, 0))
     _saida(t, "Render", pos=(330, 0))
-    pubs = _pubs_cor("Traco", COR["laranja"]) + [pub("Saida", "Size", "Tamanho geral", 1)] + _pubs_saida()
+    pubs = _pubs_cor("Traco", COR["laranja"]) + _pubs_saida()
     return macro("PFX_RabiscoExplosao", t, pubs, "Saida")
