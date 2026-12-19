@@ -18,7 +18,7 @@ COMPS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/Comp
 LUTS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/LUT")
 LUTS_RESOLVE = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/PowerCut"
 
-OPCIONAIS = ("transicoes", "efeitos", "pop_rabisco", "cinema")
+OPCIONAIS = ("transicoes", "efeitos", "pop_rabisco", "cinema", "breakdown")
 
 
 def _carregar_modulos():
@@ -80,6 +80,17 @@ def _copiar_luts(destino, aviso=False):
         print(f"LUT: pasta do DaVinci sem permissão, ignorada ({destino}: {e.__class__.__name__})")
 
 
+def _copiar_assets(destino):
+    """Texturas (poeira etc.) ao lado dos .setting, para 'Setting:poeira-1.png' resolver."""
+    origem = os.path.join(AQUI, "assets")
+    if not os.path.isdir(origem):
+        return
+    os.makedirs(destino, exist_ok=True)
+    for nome in os.listdir(origem):
+        if nome.lower().endswith(".png"):
+            shutil.copy2(os.path.join(origem, nome), os.path.join(destino, nome))
+
+
 def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS,
              luts: str = LUTS, luts_resolve: str = LUTS_RESOLVE):
     for pasta in ("Transitions", "Effects", "Titles"):
@@ -90,6 +101,7 @@ def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS
         if os.path.isdir(alvo):
             shutil.rmtree(alvo)
         shutil.copytree(origem, alvo)
+    _copiar_assets(os.path.join(destino, "Effects", "POWER FX"))
     origem = os.path.join(saida, "Comps")
     if os.path.isdir(origem) and destino == RESOLVE_EDIT:
         if os.path.isdir(comps):
