@@ -532,18 +532,49 @@ def _montar_plano(req_id, params, timeline):
     return clips, acoes
 
 
-def _timeline_atual():
+SUFIXO_ACABAMENTO = " · Acabamento"
+
+
+def _nome_base(nome):
+    """Nome da timeline original a partir de uma cópia de acabamento; None se não for cópia."""
+    if not nome or SUFIXO_ACABAMENTO not in nome:
+        return None
+    base = nome.split(SUFIXO_ACABAMENTO)[0]
+    return base or None
+
+
+def _achar_timeline(proj, nome):
+    for i in range(1, int(proj.GetTimelineCount() or 0) + 1):
+        t = proj.GetTimelineByIndex(i)
+        if t is not None and t.GetName() == nome:
+            return t
+    return None
+
+
+def _timeline_atual(params=None):
+    """Timeline original: `source` se vier; senão a atual, ou a base se a atual for uma cópia de acabamento."""
     from hypecut import resolve_connector as rc
     proj = rc.get_current_project(rc.get_resolve_app())
+    fonte = (params or {}).get("source")
+    if fonte:
+        tl = _achar_timeline(proj, fonte)
+        if tl is None:
+            raise RuntimeError(f"Timeline '{fonte}' não encontrada")
+        return proj, tl
     tl = proj.GetCurrentTimeline()
     if tl is None:
         raise RuntimeError("Nenhuma timeline aberta no DaVinci")
+    base = _nome_base(tl.GetName())
+    if base:
+        original = _achar_timeline(proj, base)
+        if original is not None:
+            return proj, original
     return proj, tl
 
 
 def _handle_finishing_plan(req_id, params):
     try:
-        _, tl = _timeline_atual()
+        _, tl = _timeline_atual(params)
         clips, acoes = _montar_plano(req_id, params, tl)
         _respond(req_id, result={"timeline": tl.GetName(), "clips": len(clips), **_resumo_plano(acoes)})
     except Exception as exc:
@@ -554,7 +585,7 @@ def _handle_finishing_apply(req_id, params):
     from hypecut.finishing import applier
     from powerfx import instalar
     try:
-        proj, tl = _timeline_atual()
+        proj, tl = _timeline_atual(params)
         _progress(req_id, "finishing", 0.02, "Instalando a biblioteca POWER FX...")
         instalar.gerar()
         instalar.instalar()

@@ -8,11 +8,14 @@
   let seed = Math.floor(Math.random() * 100000);
   let busy = false;
   let previewToken = 0;
+  let source = null; // nome da timeline original, fixado na primeira prévia
+  let progressId = null;
 
   const show = (el, on) => el.classList.toggle('finishing-hidden', !on);
 
   const params = () => {
     const p = { intensity, seed };
+    if (source) p.source = source;
     if (musicPath) p.music_path = musicPath;
     return p;
   };
@@ -28,12 +31,19 @@
     $('finishingAgainBtn').disabled = on;
     $('finishingMusicBtn').disabled = on;
     $('finishingMusicClear').disabled = on;
+    const back = document.querySelector('#screen-finishing .back-button[data-target]');
+    if (back) back.disabled = on;
     document.querySelectorAll('#finishingIntensity .seg').forEach((b) => { b.disabled = on; });
   }
 
+  function stopProgress() {
+    if (progressId !== null) window.powercut.offProgress(progressId);
+    progressId = null;
+  }
+
   function listenProgress(onStatus) {
-    window.powercut.removeProgressListener();
-    window.powercut.onProgress((data) => {
+    stopProgress();
+    progressId = window.powercut.onProgress((data) => {
       const p = data && data.progress;
       if (!p || p.stage !== 'finishing') return;
       const pct = Math.round((p.percent || 0) * 100);
@@ -71,13 +81,14 @@
     try {
       const r = await window.powercut.finishingPlan(params());
       if (token !== previewToken) return;
+      if (!source) source = r.timeline;
       $('finishingPreview').textContent = `"${r.timeline}": ${r.clips} clipes → ${resumoTexto(r)}`;
     } catch (e) {
       console.error('Finishing plan failed:', e);
       $('finishingPreview').textContent = '—';
       showError(e);
     } finally {
-      window.powercut.removeProgressListener();
+      stopProgress();
       $('finishingFill').style.width = '0%';
       setBusy(false);
     }
@@ -93,11 +104,23 @@
     listenProgress((t) => { $('finishingStatus').textContent = t; });
     try {
       const r = await window.powercut.finishingApply(params());
-      const falhas = r.failed && r.failed.length ? `<br>Não aplicados: ${r.failed.join(', ')}` : '';
-      const reserva = r.fallbacks ? `<br>${r.fallbacks} transições usaram a versão nativa do DaVinci.` : '';
       const res = $('finishingResult');
-      res.innerHTML = `Pronto em <b></b>: ${resumoTexto(r)}.${reserva}${falhas}`;
-      res.querySelector('b').textContent = r.copy;
+      res.replaceChildren();
+      const linha = (txt, negrito) => {
+        const d = document.createElement('div');
+        if (negrito) {
+          d.append('Pronto em ');
+          const b = document.createElement('b');
+          b.textContent = negrito;
+          d.append(b, `: ${txt}.`);
+        } else {
+          d.textContent = txt;
+        }
+        res.appendChild(d);
+      };
+      linha(resumoTexto(r), r.copy);
+      if (r.fallbacks) linha(`${r.fallbacks} transições usaram a versão nativa do DaVinci.`);
+      if (r.failed && r.failed.length) linha(`Não aplicados: ${r.failed.join(', ')}`);
       show(res, true);
       show($('finishingAgainBtn'), true);
       $('finishingFill').style.width = '100%';
@@ -106,7 +129,7 @@
       console.error('Finishing apply failed:', e);
       showError(e);
     } finally {
-      window.powercut.removeProgressListener();
+      stopProgress();
       setBusy(false);
     }
   }
@@ -151,8 +174,23 @@
     atualizarPrevia();
   });
 
-  // Ao entrar na tela (pela lista de tarefas), recalcula a prévia.
+  function resetTela() {
+    source = null;
+    previewToken++;
+    show($('finishingResult'), false);
+    $('finishingResult').replaceChildren();
+    show($('finishingAgainBtn'), false);
+    clearStatus();
+    $('finishingFill').style.width = '0%';
+    $('finishingPreview').textContent = '—';
+  }
+
+  // Ao entrar na tela (pela lista de tarefas): estado limpo e prévia nova.
   document.querySelectorAll('.task-row[data-target="screen-finishing"]').forEach((row) => {
-    row.addEventListener('click', atualizarPrevia);
+    row.addEventListener('click', () => { resetTela(); atualizarPrevia(); });
   });
+
+  // Ao sair, esquece a timeline original para poder escolher outra da próxima vez.
+  const voltar = document.querySelector('#screen-finishing .back-button[data-target]');
+  if (voltar) voltar.addEventListener('click', () => { if (!busy) resetTela(); });
 })();

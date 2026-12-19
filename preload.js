@@ -2,6 +2,9 @@
 // IPC bridge connection to the Python backend.
 const { contextBridge, ipcRenderer } = require('electron');
 
+const progressHandlers = new Map();
+let progressSeq = 0;
+
 contextBridge.exposeInMainWorld('powercut', {
   checkResolve: () => ipcRenderer.invoke('bridge:request', 'check_resolve', {}),
   getTimelineInfo: () => ipcRenderer.invoke('bridge:request', 'get_timeline_info', {}),
@@ -17,7 +20,18 @@ contextBridge.exposeInMainWorld('powercut', {
   ping: () => ipcRenderer.invoke('bridge:request', 'ping', {}),
   previewMediaOrganization: () => ipcRenderer.invoke('bridge:request', 'preview_media_organization', {}),
   applyMediaOrganization: () => ipcRenderer.invoke('bridge:request', 'apply_media_organization', {}),
-  onProgress: (callback) => ipcRenderer.on('bridge:progress', (_event, data) => callback(data)),
-  removeProgressListener: () => ipcRenderer.removeAllListeners('bridge:progress'),
+  onProgress: (callback) => {
+    const handler = (_event, data) => callback(data);
+    ipcRenderer.on('bridge:progress', handler);
+    const id = ++progressSeq;
+    progressHandlers.set(id, handler);
+    return id;
+  },
+  offProgress: (id) => {
+    const handler = progressHandlers.get(id);
+    if (handler) ipcRenderer.removeListener('bridge:progress', handler);
+    progressHandlers.delete(id);
+  },
+  removeProgressListener: () => { progressHandlers.clear(); ipcRenderer.removeAllListeners('bridge:progress'); },
   openFileDialog: (options) => ipcRenderer.invoke('dialog:openFile', options),
 });

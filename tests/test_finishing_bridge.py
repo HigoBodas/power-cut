@@ -53,3 +53,55 @@ def test_medir_energias_usa_fps_do_clipe_e_tolera_falha(monkeypatch):
     r = bridge._medir_energias(1, clips, itens, 24.0)
     assert r == [0.8, 0.5, 0.5]
     assert chamadas[0] == ("a.mp4", 2.0, 4.0)  # 50/25 s; 48 frames a 24 fps = 2 s
+
+
+def test_nome_base():
+    assert bridge._nome_base("X · Acabamento") == "X"
+    assert bridge._nome_base("X · Acabamento 2") == "X"
+    assert bridge._nome_base("X · Acabamento 2 · Acabamento") == "X"
+    assert bridge._nome_base("X") is None
+
+
+class FakeTl:
+    def __init__(self, nome):
+        self.nome = nome
+
+    def GetName(self):
+        return self.nome
+
+
+class FakeProj:
+    def __init__(self, nomes, atual):
+        self.tls = [FakeTl(n) for n in nomes]
+        self.atual = atual
+
+    def GetTimelineCount(self):
+        return len(self.tls)
+
+    def GetTimelineByIndex(self, i):
+        return self.tls[i - 1]
+
+    def GetCurrentTimeline(self):
+        return next(t for t in self.tls if t.nome == self.atual)
+
+
+def _fake_resolve(monkeypatch, proj):
+    from hypecut import resolve_connector as rc
+    monkeypatch.setattr(rc, "get_resolve_app", lambda: None)
+    monkeypatch.setattr(rc, "get_current_project", lambda app: proj)
+
+
+def test_timeline_atual_usa_base_quando_atual_e_copia(monkeypatch):
+    proj = FakeProj(["X", "X · Acabamento"], "X · Acabamento")
+    _fake_resolve(monkeypatch, proj)
+    assert bridge._timeline_atual({})[1].nome == "X"
+
+
+def test_timeline_atual_source_e_erro(monkeypatch):
+    proj = FakeProj(["X", "Y"], "Y")
+    _fake_resolve(monkeypatch, proj)
+    assert bridge._timeline_atual({"source": "X"})[1].nome == "X"
+    import pytest
+    with pytest.raises(RuntimeError, match="Timeline 'Z' não encontrada"):
+        bridge._timeline_atual({"source": "Z"})
+    assert bridge._timeline_atual({})[1].nome == "Y"
