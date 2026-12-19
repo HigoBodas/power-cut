@@ -76,3 +76,54 @@ def test_nomes_do_planejador_existem_no_powerfx():
 
     assert set(planner.TRANSICOES) <= set(transicoes.NOMES)
     assert set(planner.IMPACTO) | {planner.CALMO} <= set(efeitos.CAMERA)
+
+
+from hypecut.finishing.planner import ESTILOS
+
+
+def test_estilo_cinema_abre_com_whip_e_foco():
+    acoes = plan(_clips(20), FPS, "viral", seed=1, style="cinema")
+    trans = _trans(acoes)
+    assert trans and trans[0].clip_index == 0 and trans[0].name == "PFX Whip Pan"
+    assert any(a.kind == "effect" and a.clip_index == 0 and a.name == "PFX Foco Revelação" for a in acoes)
+    assert any(a.kind == "look" and a.clip_index == -1 and a.name == "PFX Cinema Frio" for a in acoes)
+    assert {a.name for a in trans} <= set(ESTILOS["cinema"]["transicoes"])
+
+
+def test_cinema_whip_e_foco_em_toda_intensidade():
+    for inten in ("sutil", "viral", "insano"):
+        acoes = plan(_clips(20), FPS, inten, seed=3, style="cinema")
+        assert _trans(acoes)[0].name == "PFX Whip Pan" and _trans(acoes)[0].clip_index == 0
+        assert any(a.name == "PFX Foco Revelação" and a.clip_index == 0 for a in acoes)
+
+
+def test_cinema_clipe_unico_nao_quebra():
+    acoes = plan(_clips(1), FPS, style="cinema")
+    assert not _trans(acoes)
+
+
+def test_breakdown_one_frame_so_na_batida_e_nao_seguido():
+    clips = _clips(40, energia=0.9)
+    batidas = [c.start for c in clips[::2]]
+    acoes = plan(clips, FPS, "insano", beats=batidas, seed=2, style="breakdown")
+    one = sorted(a.clip_index for a in acoes if a.name == "PFX One Frame")
+    assert one and all(clips[i].start in batidas for i in one)
+    assert all(b - a > 1 for a, b in zip(one, one[1:]))
+    assert not any(a.kind == "effect" and a.clip_index in one and a.name != "PFX One Frame" for a in acoes)
+
+
+def test_breakdown_usa_so_nomes_do_estilo():
+    acoes = plan(_clips(40, energia=0.9), FPS, "insano", seed=4, style="breakdown")
+    cfg = ESTILOS["breakdown"]
+    assert {a.name for a in _trans(acoes)} <= set(cfg["transicoes"])
+    assert {a.name for a in acoes if a.kind == "effect"} <= set(cfg["impacto"]) | set(cfg["calmo"]) | {"PFX One Frame"}
+
+
+def test_viral_e_o_padrao():
+    assert plan(_clips(30), FPS, seed=5) == plan(_clips(30), FPS, seed=5, style="viral")
+
+
+def test_estilo_desconhecido():
+    import pytest
+    with pytest.raises(ValueError):
+        plan(_clips(3), FPS, style="xyz")
