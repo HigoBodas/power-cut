@@ -102,6 +102,12 @@ Acabamento põe transições, efeitos de câmera e títulos Pop Rabisco na timel
 4. **Aplicar acabamento** cria a cópia `<timeline> · Acabamento`; a timeline original fica intacta.
 5. **Gerar outra** cria outra cópia da original com outro plano, para comparar.
 
+Estilos de acabamento:
+
+1. **Viral**: transições rápidas e efeitos de câmera (o padrão).
+2. **Cinema Evento**: abre com Whip Pan e foco revelando, desfoque entre cenas, câmera na mão e o look PFX Cinema Frio (LUT) em todos os clipes.
+3. **FX Breakdown**: Stretch Wipe, Mosaico, One Frame na batida, Minimax, Bolinhas, Pixel Stretch, Ponto de Luz, Poeira e Partículas.
+
 ## Testes
 
 ```bash
