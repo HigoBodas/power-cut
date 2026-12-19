@@ -1,6 +1,8 @@
 """FX Breakdown: técnicas de edição com efeito (equivalentes Fusion de plugins do After).
 
 Expressões do Fusion: trigonometria em radianos (Custom Tool usa graus, mas aqui não há trigonometria nele).
+Nada aqui usa Loader nem arquivo externo (o Loader com PNG derrubou o Resolve): a poeira é procedural.
+As texturas em powerfx/assets são instaladas à parte, para uso manual como mídia numa trilha (modo Screen).
 Nas expressões do Custom Tool só valem as funções do parser dele (int, frac, if, dist, min, max...): sem floor/pow.
 """
 from powerfx.hmlua import O, I, IE, IS, tool, uc_number, macro, pub, prog
@@ -15,15 +17,16 @@ QUEDA = f"iif(time<Saida.Start,0,pow(1-{K},2))"  # 1 no início, some até o fim
 
 @transicao("PFX Stretch Wipe")
 def stretch_wipe():
-    """Uma linha varre da esquerda; à frente dela, a imagem nova; atrás, a coluna da borda esticada."""
+    """Uma faixa varre da esquerda: atrás dela a imagem nova, nela a borda esticada, à frente a antiga. Força = largura."""
     t = O()
     _ctrl(t, 1.0)
     t["Troca"] = tool("Custom", {
         "NumberIn1": IE(P),
-        "Setup1": I("n1*1.2-0.1"),
-        "RedExpression": I("if(x<s1, getr2d(x,y), if(x<s1+0.15, getr1d(s1+0.15,y), getr1d(x,y)))"),
-        "GreenExpression": I("if(x<s1, getg2d(x,y), if(x<s1+0.15, getg1d(s1+0.15,y), getg1d(x,y)))"),
-        "BlueExpression": I("if(x<s1, getb2d(x,y), if(x<s1+0.15, getb1d(s1+0.15,y), getb1d(x,y)))"),
+        "NumberIn2": IE("0.15*Ctrl.Forca"),  # largura da faixa esticada
+        "Setup1": I("n1*(1+n2)-n2"),  # progresso 0: faixa toda fora (à esquerda); 1: tudo novo
+        "RedExpression": I("if(x<s1, getr2d(x,y), if(x<s1+n2, getr1d(s1+n2,y), getr1d(x,y)))"),
+        "GreenExpression": I("if(x<s1, getg2d(x,y), if(x<s1+n2, getg1d(s1+n2,y), getg1d(x,y)))"),
+        "BlueExpression": I("if(x<s1, getb2d(x,y), if(x<s1+n2, getb1d(s1+n2,y), getb1d(x,y)))"),
         "AlphaExpression": I("1"),
     }, (0, 0))
     return _grupo("PFX_StretchWipe", t, "Troca", ("Troca", "Image1"), ("Troca", "Image2"),
@@ -38,8 +41,8 @@ def mosaico():
     t["Troca"] = tool("Dissolve", {"Mix": IE(f"iif({P}<0.5,0,1)")}, (0, 0))
     t["Pixel"] = tool("Custom", {
         "NumberIn1": IE(f"max(0.0015, 0.06*Ctrl.Forca*{pico(P)})"),
-        "Intermediate1": I("(int(x/n1)+0.5)*n1"),
-        "Intermediate2": I("(int(y/(n1*w/h))+0.5)*(n1*w/h)"),
+        "Intermediate1": I("if(n1<0.0016, x, (int(x/n1)+0.5)*n1)"),
+        "Intermediate2": I("if(n1<0.0016, y, (int(y/(n1*w/h))+0.5)*(n1*w/h))"),
         "RedExpression": I("getr1d(i1,i2)"), "GreenExpression": I("getg1d(i1,i2)"),
         "BlueExpression": I("getb1d(i1,i2)"), "AlphaExpression": I("1"),
         "Image1": IS("Troca"),
@@ -77,7 +80,7 @@ def pixel_stretch():
     t = O()
     t["Orig"] = tool("Transform", {}, (0, 0))
     t["Claro"] = tool("LumaKeyer", {"Low": I(0.65), "High": I(1), "Input": IS("Orig")}, (110, 0))
-    t["Escorre"] = tool("DirectionalBlur", {"Type": I(0), "Angle": I(270), "Length": IE(f"0.25*Saida.Forca*{QUEDA}"),
+    t["Escorre"] = tool("DirectionalBlur", {"Type": I(0), "Angle": I(90), "Length": IE(f"0.25*Saida.Forca*{QUEDA}"),
                                             "Input": IS("Claro")}, (220, 0))
     t["Junta"] = tool("Merge", {"Background": IS("Orig"), "Foreground": IS("Escorre"),
                                 "ApplyMode": I("Screen"), "PerformDepthMerge": I(0)}, (330, 0))
@@ -134,16 +137,23 @@ def one_frame():
 
 @efeito("PFX Poeira")
 def poeira():
-    """Poeira e riscos de filme por cima do clipe (texturas próprias, modo Screen, alterna a cada 2 quadros)."""
+    """Poeira e riscos de filme por cima do clipe, procedurais (ruído limiarizado, sem arquivos), Screen, mudam a cada quadro."""
     t = O()
-    t["P1"] = tool("Loader", {"Clip": I("Setting:poeira-1.png")}, (0, 60))
-    t["P2"] = tool("Loader", {"Clip": I("Setting:poeira-2.png")}, (0, 100))
-    # alterna as duas texturas a cada 2 quadros (sem %: floor(time/2) par -> 0, ímpar -> 1)
-    t["Alterna"] = tool("Dissolve", {"Mix": IE("iif(floor(time/2)-2*floor(time/4)<0.5,0,1)"),
-                                     "Background": IS("P1"), "Foreground": IS("P2")}, (110, 80))
-    t["Ajusta"] = tool("Transform", {"Center": IE("Point(0.5+0.01*sin(time*97), 0.5+0.01*sin(time*61))"),
-                                     "Size": I(1.05), "Input": IS("Alterna")}, (220, 80))
-    t["Junta"] = tool("Merge", {"Foreground": IS("Ajusta"), "ApplyMode": I("Screen"),
+    # pontinhos: ruído fino, só os picos passam do limiar
+    t["RuidoPo"] = tool("FastNoise", {"UseFrameFormatSettings": I(1), "Detail": I(1), "Contrast": I(3),
+                                      "XScale": I(90), "SeetheRate": I(1),
+                                      "Center": IE("Point(0.5+0.4*sin(time*97), 0.5+0.4*sin(time*61))"),
+                                      "Color1Alpha": I(1)}, (0, 60))
+    t["Po"] = tool("BrightnessContrast", {"Low": I(0.78), "High": I(0.8), "Input": IS("RuidoPo")}, (110, 60))
+    # riscos: ruído esticado na vertical (linhas finas), também limiarizado
+    t["RuidoRisco"] = tool("FastNoise", {"UseFrameFormatSettings": I(1), "Detail": I(1), "Contrast": I(3),
+                                         "LockXY": I(0), "XScale": I(40), "YScale": I(0.2), "SeetheRate": I(1),
+                                         "Center": IE("Point(0.5+0.4*sin(time*83), 0.5)"),
+                                         "Color1Alpha": I(1)}, (0, 100))
+    t["Risco"] = tool("BrightnessContrast", {"Low": I(0.82), "High": I(0.84), "Input": IS("RuidoRisco")}, (110, 100))
+    t["Textura"] = tool("Merge", {"Background": IS("Po"), "Foreground": IS("Risco"), "ApplyMode": I("Screen"),
+                                  "PerformDepthMerge": I(0)}, (220, 80))
+    t["Junta"] = tool("Merge", {"Foreground": IS("Textura"), "ApplyMode": I("Screen"),
                                 "Blend": IE("Saida.Forca"), "PerformDepthMerge": I(0)}, (330, 0))
     t["Saida"] = fx_saida("Junta", {"Forca": uc_number("Intensidade", 0.6, 0, 1)}, {"Forca": I(0.6)}, in_dur=0, pos=(440, 0))
     return macro("PFX_Poeira", t, [pub("Saida", "Forca", "Intensidade", 0.6)], "Saida", main_input=("Junta", "Background"))
@@ -151,15 +161,20 @@ def poeira():
 
 @efeito("PFX Partículas")
 def particulas():
-    """Faíscas/rastros que passam pela tela (pEmitter -> pRender), por cima do clipe."""
+    """Faíscas que cruzam a tela (pEmitter -> pRender 2D), por cima do clipe; já existem desde o primeiro quadro."""
     t = O()
-    t["Emissor"] = tool("pEmitter", {"Number": IE("80*Saida.Forca"), "Lifespan": I(20), "Velocity": I(0.6),
-                                     "Angle": I(200), "AngleVariance": I(25),
-                                     "Style": I("ParticleStyleBlob"), "ParticleStyle.Size": I(0.02),
-                                     "Region": I("RectRgn"), "RectRgn.Width": I(1.2), "RectRgn.Height": I(1.2)}, (0, 60))
+    t["Emissor"] = tool("pEmitter", {"Number": I(30), "Lifespan": I(45), "LifespanVariance": I(15),
+                                     "Velocity": I(0.25), "VelocityVariance": I(0.15),
+                                     "Angle": I(200), "AngleVariance": I(35),
+                                     "Style": I("ParticleStyleBlob"), "ParticleStyle.Size": I(0.04),
+                                     "ParticleStyle.Red": I(1), "ParticleStyle.Green": I(0.85),
+                                     "ParticleStyle.Blue": I(0.5), "ParticleStyle.Glow": I(0.4),
+                                     "Region": I("RectRgn"), "RectRgn.Width": I(1), "RectRgn.Height": I(1)}, (0, 60))
     t["Render"] = tool("pRender", {"OutputMode": I("TwoD"), "UseFrameFormatSettings": I(1),
+                                   "PreGenerateFrames": I(60), "AutomaticPreRoll": I(1),
                                    "Input": IS("Emissor")}, (110, 60))
-    t["Brilho"] = tool("SoftGlow", {"Gain": I(1.5), "Input": IS("Render")}, (220, 60))
+    t["Brilho"] = tool("SoftGlow", {"Gain": I(2), "Threshold": I(0), "Input": IS("Render")}, (220, 60))
     t["Junta"] = tool("Merge", {"Foreground": IS("Brilho"), "ApplyMode": I("Screen"), "PerformDepthMerge": I(0)}, (330, 0))
-    t["Saida"] = fx_saida("Junta", {"Forca": uc_number("Quantidade", 1.0, 0, 3)}, {"Forca": I(1.0)}, in_dur=0, pos=(440, 0))
-    return macro("PFX_Particulas", t, [pub("Saida", "Forca", "Quantidade", 1.0)], "Saida", main_input=("Junta", "Background"))
+    t["Saida"] = fx_saida("Junta", None, None, in_dur=0, pos=(440, 0))
+    pubs = [pub("Emissor", "Number", "Quantidade", 30), pub("Emissor", "Velocity", "Velocidade", 0.25)]
+    return macro("PFX_Particulas", t, pubs, "Saida", main_input=("Junta", "Background"))

@@ -15,6 +15,7 @@ RESOLVE_EDIT = os.path.expanduser(
 COMPS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/Comps")
 
 
+TEXTURAS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/Texturas")
 LUTS = os.path.expanduser("~/Library/Application Support/PowerCut/POWER FX/LUT")
 LUTS_RESOLVE = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/PowerCut"
 
@@ -81,7 +82,8 @@ def _copiar_luts(destino, aviso=False):
 
 
 def _copiar_assets(destino):
-    """Texturas (poeira etc.) ao lado dos .setting, para 'Setting:poeira-1.png' resolver."""
+    """Texturas (poeira etc.) para uso manual como mídia numa trilha com modo Screen.
+    Nunca dentro de Effects/POWER FX: Loader com arquivo derrubou o Resolve."""
     origem = os.path.join(AQUI, "assets")
     if not os.path.isdir(origem):
         return
@@ -92,7 +94,7 @@ def _copiar_assets(destino):
 
 
 def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS,
-             luts: str = LUTS, luts_resolve: str = LUTS_RESOLVE):
+             luts: str = LUTS, luts_resolve: str = LUTS_RESOLVE, texturas: str = None):
     for pasta in ("Transitions", "Effects", "Titles"):
         origem = os.path.join(saida, pasta)
         if not os.path.isdir(origem):
@@ -101,12 +103,15 @@ def instalar(saida: str = SAIDA, destino: str = RESOLVE_EDIT, comps: str = COMPS
         if os.path.isdir(alvo):
             shutil.rmtree(alvo)
         shutil.copytree(origem, alvo)
-    _copiar_assets(os.path.join(destino, "Effects", "POWER FX"))
     origem = os.path.join(saida, "Comps")
     if os.path.isdir(origem) and destino == RESOLVE_EDIT:
         if os.path.isdir(comps):
             shutil.rmtree(comps)
         shutil.copytree(origem, comps)
+    if texturas is None and destino == RESOLVE_EDIT:  # instalação real; em testes só com destino explícito
+        texturas = TEXTURAS
+    if texturas:
+        _copiar_assets(texturas)
     _copiar_luts(luts)
     _copiar_luts(luts_resolve, aviso=True)
 
