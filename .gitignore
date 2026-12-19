@@ -28,3 +28,4 @@ htmlcov/
 # Sistema e logs
 .DS_Store
 *.log
+PowerCut.app.log
