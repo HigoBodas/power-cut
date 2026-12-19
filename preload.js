@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('powercut', {
   finalizeChoice: (candidateName, finalName) => ipcRenderer.invoke('bridge:request', 'finalize_choice', { candidate_name: candidateName, final_name: finalName }),
   generateCaptions: (filePath, style = "padrao") => ipcRenderer.invoke('bridge:request', 'generate_captions', { file_path: filePath, style }),
   listBins: () => ipcRenderer.invoke('bridge:request', 'list_bins', {}),
+  finishingPlan: (params) => ipcRenderer.invoke('bridge:request', 'finishing_plan', params),
+  finishingApply: (params) => ipcRenderer.invoke('bridge:request', 'finishing_apply', params),
   ping: () => ipcRenderer.invoke('bridge:request', 'ping', {}),
   previewMediaOrganization: () => ipcRenderer.invoke('bridge:request', 'preview_media_organization', {}),
   applyMediaOrganization: () => ipcRenderer.invoke('bridge:request', 'apply_media_organization', {}),

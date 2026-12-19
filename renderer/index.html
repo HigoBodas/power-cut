@@ -82,6 +82,14 @@
           <span class="task-badge badge-new">Novo</span>
         </div>
 
+        <div class="task-row" data-target="screen-finishing">
+          <div class="task-text">
+            <h3 class="task-title">Acabamento</h3>
+            <p class="task-desc">Aplica transições e efeitos POWER FX na timeline aberta, em uma cópia</p>
+          </div>
+          <span class="task-badge badge-new">Novo</span>
+        </div>
+
         <div class="task-row disabled">
           <div class="task-text">
             <h3 class="task-title">Melhores takes</h3>
@@ -366,6 +374,41 @@
       </div>
     </section>
 
+    <!-- =========== SCREEN 7: FINISHING (ACABAMENTO) =========== -->
+    <section class="screen" id="screen-finishing">
+      <div class="screen-scroll">
+        <div class="step-header">
+          <button class="back-button" data-target="screen-home">← Voltar</button>
+        </div>
+
+        <h2 class="screen-title">Acabamento</h2>
+        <p class="screen-subtitle">Transições e efeitos POWER FX na timeline aberta. A original não é alterada.</p>
+
+        <div class="finishing-intensity" id="finishingIntensity">
+          <button class="seg" data-value="sutil">Sutil</button>
+          <button class="seg active" data-value="viral">Viral</button>
+          <button class="seg" data-value="insano">Insano</button>
+        </div>
+
+        <div class="finishing-music">
+          <button class="btn-secondary" id="finishingMusicBtn">Casar com a música (opcional)</button>
+          <span id="finishingMusicName">Nenhuma música</span>
+          <button class="back-button finishing-hidden" id="finishingMusicClear">Tirar</button>
+        </div>
+
+        <p class="finishing-preview" id="finishingPreview">—</p>
+
+        <div class="finishing-actions">
+          <button class="btn-primary" id="finishingApplyBtn">Aplicar acabamento</button>
+          <button class="btn-secondary finishing-hidden" id="finishingAgainBtn">Gerar outra</button>
+        </div>
+
+        <div class="progress-bar"><div class="progress-fill" id="finishingFill" style="width:0%"></div></div>
+        <p class="progress-status" id="finishingStatus"></p>
+        <div class="finishing-result finishing-hidden" id="finishingResult"></div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ============================================================= -->
@@ -378,5 +421,6 @@
 
   <script src="scripts/navigation.js"></script>
   <script src="scripts/interactions.js"></script>
+  <script src="scripts/finishing.js"></script>
 </body>
 </html>

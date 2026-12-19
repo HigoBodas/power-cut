@@ -126,3 +126,21 @@
   font-style: italic;
   margin-top: 2px;
 }
+
+/* ---------- Acabamento (POWER FX) ---------- */
+.finishing-hidden { display: none !important; }
+.finishing-intensity { display: flex; gap: 8px; margin: 16px 0; }
+.finishing-intensity .seg {
+  flex: 1; padding: 10px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle); background: transparent;
+  color: var(--text-secondary); font-family: var(--font-family);
+  font-weight: 600; cursor: pointer;
+}
+.finishing-intensity .seg:disabled { opacity: 0.4; cursor: not-allowed; }
+.finishing-intensity .seg.active { background: var(--brand-blue); color: #fff; border-color: transparent; }
+.finishing-music { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; color: var(--text-secondary); }
+.finishing-music .btn-secondary { width: auto; }
+.finishing-preview { color: var(--text-primary); margin: 12px 0; font-variant-numeric: tabular-nums; }
+.finishing-actions { display: flex; gap: 10px; margin-bottom: 14px; }
+.finishing-actions .btn-secondary { width: auto; padding: 0 20px; }
+.finishing-result { margin-top: 12px; padding: 12px; border-radius: var(--radius-md); background: rgba(94,198,255,0.08); color: var(--text-primary); line-height: 1.5; }
