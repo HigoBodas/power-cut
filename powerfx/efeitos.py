@@ -179,11 +179,18 @@ def card_polaroid():
     """O clipe vira foto com moldura branca, inclinada, que entra deslizando e quica (técnica Pop Rabisco)."""
     k = prog("Saida.Start", "Saida.InDur")
     t = O()
-    t["Foto"] = tool("Transform", {"Size": IE("Saida.Escala"), "Edges": I(0)}, (0, 0))
-    # Moldura: fundo branco do tamanho do quadro, escalado; segue a proporção de qualquer timeline.
-    t["Branco"] = tool("Background", {"TopLeftRed": I(1), "TopLeftGreen": I(1), "TopLeftBlue": I(1), "TopLeftAlpha": I(1),
-                                      "UseFrameFormatSettings": I(1)}, (0, 60))
-    t["Moldura"] = tool("Transform", {"Size": IE("Saida.Escala+0.05"), "Center": I((0.5, 0.485)),
+    # O Merge põe o primeiro plano no tamanho nativo em pixels: a foto é encaixada no quadro do formato da timeline.
+    t["Foto"] = tool("Transform", {
+        "Size": IE("Saida.Escala*min(Fundo.Width/self.Input.OriginalWidth, Fundo.Height/self.Input.OriginalHeight)"),
+        "Edges": I(0)}, (0, 0))
+    # Moldura: fundo branco com a proporção real do clipe (+ borda), na mesma escala da foto.
+    t["Branco"] = tool("Background", {
+        "TopLeftRed": I(1), "TopLeftGreen": I(1), "TopLeftBlue": I(1), "TopLeftAlpha": I(1),
+        "UseFrameFormatSettings": I(0),
+        "Width": IE("Foto.Input.OriginalWidth+0.08*min(Foto.Input.OriginalWidth,Foto.Input.OriginalHeight)"),
+        "Height": IE("Foto.Input.OriginalHeight+0.08*min(Foto.Input.OriginalWidth,Foto.Input.OriginalHeight)"),
+    }, (0, 60))
+    t["Moldura"] = tool("Transform", {"Size": IE("Foto.Size"), "Center": I((0.5, 0.5)),
                                       "Input": IS("Branco")}, (110, 60))
     t["Sombra"] = tool("Shadow", {"ShadowOffset": I((0.505, 0.49)), "Softness": I(0.03), "Alpha": I(0.45),
                                   "Input": IS("Moldura")}, (220, 60))

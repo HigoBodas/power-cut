@@ -50,3 +50,12 @@ def test_so_ferramentas_fusion_conhecidas():
         ids = set(re.findall(r"^\s*\w+ = ([A-Z]\w+) \{", texto, re.M))
         ids -= {"Input", "InstanceInput", "InstanceOutput", "OperatorInfo", "GroupInfo"}
         assert ids <= permitidas, (nome, ids - permitidas)
+
+
+def test_card_polaroid_encaixa_foto_e_moldura_no_tamanho_do_clipe():
+    texto = registro.EFEITOS["PFX Card Polaroid"]()
+    assert "self.Input.OriginalWidth" in texto
+    assert "Fundo.Width" in texto
+    branco = texto[texto.index("Branco = Background"):texto.index("Moldura = Transform")]
+    assert re.search(r"UseFrameFormatSettings = Input \{\s*Value = 0,", branco)
+    assert "Foto.Input.OriginalWidth" in branco and "Foto.Input.OriginalHeight" in branco
